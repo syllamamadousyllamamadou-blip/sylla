@@ -57,6 +57,16 @@
 </head>
 <body class="bg-slate-100 h-[100dvh] overflow-hidden flex flex-col lg:flex-row text-slate-800 text-sm">
 
+    <!-- ÉCRAN DE BLOCAGE LICENCE (ABONNEMENT) -->
+    <div id="license-blocker" class="fixed inset-0 bg-dark-900 z-[9999] flex-col items-center justify-center p-6 hidden">
+        <i class="fa-solid fa-lock text-6xl text-rose-500 mb-6"></i>
+        <h1 class="text-2xl md:text-3xl font-black text-white mb-2 uppercase tracking-widest text-center">Licence Expirée</h1>
+        <p class="text-slate-400 text-center mb-8 max-w-md text-sm">La période de validité de votre logiciel est terminée. Veuillez contacter votre fournisseur pour obtenir une clé de renouvellement.</p>
+        <input type="text" id="license-key-input" placeholder="ENTREZ VOTRE CLÉ..." class="w-full max-w-sm p-4 bg-dark-800 border border-dark-700 rounded-xl text-white font-mono text-center text-lg mb-4 outline-none focus:border-brand-500 uppercase transition">
+        <button onclick="submitLicenseKey()" class="w-full max-w-sm bg-brand-600 hover:bg-brand-700 text-white font-black py-4 rounded-xl shadow-lg transition-all active:scale-95 uppercase tracking-wider">Activer le logiciel</button>
+        <p class="mt-8 text-dark-500 text-[10px] uppercase tracking-widest font-bold">Logiciel SYLLA POS Ultimate</p>
+    </div>
+
     <!-- ÉCRAN DE CONNEXION -->
     <div id="login-screen" class="fixed inset-0 bg-dark-900 z-[100] flex items-center justify-center backdrop-blur-md p-4 transition-opacity duration-300">
         <div class="bg-white p-8 md:p-10 rounded-2xl shadow-2xl w-full max-w-md flex flex-col items-center border-t-4 border-brand-600 relative overflow-hidden">
@@ -373,7 +383,7 @@
                     
                     <div class="bg-white p-5 rounded-xl border shadow-sm relative overflow-hidden">
                         <div id="lock-overlay" class="absolute top-4 right-4 hidden z-10 cursor-default" ondblclick="masterUnlock()">
-                            <span class="bg-rose-100 text-rose-700 px-2 py-1 rounded text-[10px] font-black uppercase flex items-center gap-1 border border-rose-200 shadow-sm select-none"><i class="fa-solid fa-lock"></i> Licence Scellée</span>
+                            <span class="bg-rose-100 text-rose-700 px-2 py-1 rounded text-[10px] font-black uppercase flex items-center gap-1 border border-rose-200 shadow-sm select-none"><i class="fa-solid fa-lock"></i> <span id="license-status-text">Licence Scellée</span></span>
                         </div>
                         <h3 class="font-black text-sm uppercase mb-4 border-b pb-2 text-slate-700"><i class="fa-solid fa-building text-slate-400 mr-2"></i> Identité du Commerce</h3>
                         <div class="space-y-4 text-xs font-bold text-slate-600">
@@ -398,6 +408,7 @@
                             <button onclick="saveSettings()" class="bg-brand-600 text-white px-4 py-3 rounded-lg w-full mt-2 hover:bg-brand-700 uppercase tracking-widest transition active:scale-95">Enregistrer Paramètres</button>
                             
                             <button id="btn-lock-license" onclick="lockLicence()" class="bg-dark-900 text-brand-400 border border-brand-500/30 px-4 py-3 rounded-lg w-full mt-3 hover:bg-black uppercase tracking-widest transition active:scale-95 text-[10px] font-black flex items-center justify-center gap-2"><i class="fa-solid fa-key"></i> Sceller la Licence (Définitif)</button>
+                            <button id="btn-renew-license" onclick="promptRenewal()" class="hidden bg-brand-50 text-brand-700 border border-brand-200 px-4 py-3 rounded-lg w-full mt-3 hover:bg-brand-100 uppercase tracking-widest transition active:scale-95 text-[10px] font-black items-center justify-center gap-2"><i class="fa-solid fa-arrows-rotate"></i> Renouveler / Activer Clé</button>
                         </div>
                     </div>
 
@@ -697,7 +708,7 @@
         
         let appSettings = JSON.parse(localStorage.getItem('pos_v4_settings')) || {};
         
-        const defaultSettings = { name: "SYLLA", currency: "FCFA", address: "Adresse du commerce", phone: "Téléphone", legal: "NIF/RCCM", returnPolicy: "Merci de votre visite !", promos: [], logo: "https://i.postimg.cc/pL1JwGq7/Design-sans-titre-(3).png", printMode: "standard" };
+        const defaultSettings = { name: "SYLLA", currency: "FCFA", address: "Adresse du commerce", phone: "Téléphone", legal: "NIF/RCCM", returnPolicy: "Merci de votre visite !", promos: [], logo: "https://i.postimg.cc/pL1JwGq7/Design-sans-titre-(3).png", printMode: "standard", isLocked: false, licenseExpiry: null };
         appSettings = { ...defaultSettings, ...appSettings };
         if (!appSettings.promos) appSettings.promos = [];
         if (!appSettings.logo) appSettings.logo = "https://i.postimg.cc/pL1JwGq7/Design-sans-titre-(3).png";
@@ -720,13 +731,69 @@
             localStorage.setItem('pos_v4_settings', JSON.stringify(appSettings)); 
         }
 
+        // --- GESTION LICENCE (ABONNEMENT) ---
+        function checkLicense() {
+            if (appSettings.isLocked && appSettings.licenseExpiry !== null && Date.now() > appSettings.licenseExpiry) {
+                document.getElementById('license-blocker').classList.replace('hidden', 'flex');
+                return false;
+            } else {
+                document.getElementById('license-blocker').classList.replace('flex', 'hidden');
+                return true;
+            }
+        }
+
+        function submitLicenseKey() {
+            const key = document.getElementById('license-key-input').value.trim().toUpperCase();
+            if(!key) return;
+            processActivationKey(key);
+        }
+
+        function promptRenewal() {
+            const key = prompt("Veuillez saisir votre clé d'activation / renouvellement :");
+            if(key) processActivationKey(key.trim().toUpperCase());
+        }
+
+        function processActivationKey(key) {
+            const now = Date.now();
+            let success = false;
+
+            if (key === 'SYLLA-30J-PREMIUM') {
+                appSettings.licenseExpiry = Math.max(now, appSettings.licenseExpiry || now) + (30 * 24 * 60 * 60 * 1000);
+                success = true;
+            } else if (key === 'SYLLA-1AN-PREMIUM') {
+                appSettings.licenseExpiry = Math.max(now, appSettings.licenseExpiry || now) + (365 * 24 * 60 * 60 * 1000);
+                success = true;
+            } else if (key === 'SYLLA-ULTIMATE-VIE') {
+                appSettings.licenseExpiry = null; // À vie
+                success = true;
+            } else if (key === 'SYLLA_DEV_UNLOCK') {
+                appSettings.isLocked = false;
+                appSettings.licenseExpiry = null;
+                success = true;
+                alert("Mode Développeur : Licence totalement déverrouillée.");
+            } else {
+                alert("Clé d'activation invalide ou erronée.");
+                return;
+            }
+
+            if(success) {
+                saveData();
+                document.getElementById('license-key-input').value = '';
+                checkLicense();
+                applySettingsUI();
+                if(key !== 'SYLLA_DEV_UNLOCK') alert("Licence mise à jour avec succès ! Merci de votre confiance.");
+            }
+        }
+
         // --- INIT & AUTH ---
         function initApp() {
+            checkLicense();
             if(appSettings.logo) { document.getElementById('login-logo-img').src = appSettings.logo; document.getElementById('login-logo-img').classList.remove('hidden'); document.getElementById('login-icon').classList.add('hidden'); }
             document.getElementById('login-store-name').textContent = appSettings.name;
         }
 
         function login() {
+            if(!checkLicense()) return alert("Licence expirée. Veuillez activer le logiciel.");
             const u = document.getElementById('login-username').value.trim().toLowerCase(); const p = document.getElementById('login-password').value;
             const user = users.find(x => x.username === u && x.password === p);
             if(user) {
@@ -816,7 +883,6 @@
         
         function addToCart(id) { 
             const now = Date.now();
-            // Bloque le scan multiple si le même ID est scanné à moins de 400ms d'intervalle
             if (lastCartAddId === id && (now - lastCartAddTime) < 400) return; 
             lastCartAddId = id; 
             lastCartAddTime = now;
@@ -1190,10 +1256,23 @@
             if(appSettings.isLocked) {
                 document.getElementById('set-store-name').disabled = true;
                 document.getElementById('btn-lock-license').classList.add('hidden');
+                document.getElementById('btn-renew-license').classList.remove('hidden');
+                document.getElementById('btn-renew-license').classList.add('flex');
                 document.getElementById('lock-overlay').classList.remove('hidden');
+                
+                let statusText = "À VIE";
+                if(appSettings.licenseExpiry !== null) {
+                    const expDate = new Date(appSettings.licenseExpiry);
+                    statusText = "Jusqu'au " + expDate.toLocaleDateString('fr-FR');
+                    if(Date.now() > appSettings.licenseExpiry) statusText = "EXPIRÉE";
+                }
+                document.getElementById('license-status-text').textContent = statusText;
+
             } else {
                 document.getElementById('set-store-name').disabled = false;
                 document.getElementById('btn-lock-license').classList.remove('hidden');
+                document.getElementById('btn-renew-license').classList.add('hidden');
+                document.getElementById('btn-renew-license').classList.remove('flex');
                 document.getElementById('lock-overlay').classList.add('hidden');
             }
 
@@ -1240,13 +1319,22 @@
             if(!primaryAdmin || primaryAdmin.username === 'admin') {
                 return alert("Veuillez d'abord configurer l'identifiant et le nom de l'administrateur principal (ID: admin) avant de sceller la licence.");
             }
-            if(confirm("ATTENTION : ACTION IRRÉVERSIBLE.\n\nLe nom de l'entreprise (" + appSettings.name + ") et le compte administrateur (" + primaryAdmin.fullname + ") seront définitivement verrouillés pour cette instance.\n\nÊtes-vous sûr ?")) {
+            
+            const duration = prompt("Choisissez la durée de l'abonnement initial :\n\nTapez 1 pour 30 Jours\nTapez 2 pour 1 An\nTapez 3 pour À Vie", "2");
+            if(!['1','2','3'].includes(duration)) return alert("Opération annulée.");
+
+            if(confirm("ATTENTION : ACTION IRRÉVERSIBLE.\n\nLe nom de l'entreprise (" + appSettings.name + ") et le compte administrateur (" + primaryAdmin.fullname + ") seront définitivement verrouillés.\n\nÊtes-vous sûr ?")) {
                 let conf = prompt("Veuillez taper exactement 'VERROUILLER' pour confirmer :");
                 if(conf === 'VERROUILLER') {
                     appSettings.isLocked = true;
+                    const now = Date.now();
+                    if(duration === '1') appSettings.licenseExpiry = now + (30 * 24 * 60 * 60 * 1000);
+                    if(duration === '2') appSettings.licenseExpiry = now + (365 * 24 * 60 * 60 * 1000);
+                    if(duration === '3') appSettings.licenseExpiry = null;
+
                     saveData();
                     applySettingsUI();
-                    alert("Licence scellée avec succès. L'application est maintenant protégée.");
+                    alert("Licence scellée avec succès. Le logiciel est protégé.");
                 }
             }
         }
@@ -1254,12 +1342,7 @@
         function masterUnlock() {
             if(appSettings.isLocked) {
                 let pass = prompt("Accès système. Saisissez la clé Maître :");
-                if(pass === "SYLLA_DEV_UNLOCK") {
-                    appSettings.isLocked = false;
-                    saveData();
-                    applySettingsUI();
-                    alert("Licence déverrouillée avec succès (Mode Développeur).");
-                }
+                if(pass) processActivationKey(pass.trim().toUpperCase());
             }
         }
 
@@ -1321,7 +1404,11 @@
                     const d=JSON.parse(ev.target.result); 
                     
                     if(appSettings.isLocked) {
-                        if(d.appSettings) { d.appSettings.name = appSettings.name; d.appSettings.isLocked = true; }
+                        if(d.appSettings) { 
+                            d.appSettings.name = appSettings.name; 
+                            d.appSettings.isLocked = true; 
+                            d.appSettings.licenseExpiry = appSettings.licenseExpiry;
+                        }
                         if(d.users) {
                             const primaryLocal = users.find(u=>u.id===1);
                             const primaryImport = d.users.find(u=>u.id===1);
@@ -1348,7 +1435,7 @@
                     let lockedData = null;
                     if(appSettings.isLocked) {
                         lockedData = {
-                            settings: { ...defaultSettings, name: appSettings.name, logo: appSettings.logo, isLocked: true },
+                            settings: { ...defaultSettings, name: appSettings.name, logo: appSettings.logo, isLocked: true, licenseExpiry: appSettings.licenseExpiry, printMode: appSettings.printMode },
                             admin: users.find(u => u.id === 1)
                         };
                     }
@@ -1444,6 +1531,9 @@
         let globalBarcodeTimer = null;
 
         document.addEventListener('keydown', function(e) {
+            // Empêcher l'utilisation de raccourcis si la licence est expirée
+            if (!document.getElementById('license-blocker').classList.contains('hidden')) return;
+
             if(!currentUser || document.getElementById('login-screen').classList.contains('hidden') === false) return;
             
             // DÉTECTION SCANNER GLOBAL
@@ -1485,6 +1575,12 @@
             if (!navigator.bluetooth) {
                 return alert("Le Bluetooth nécessite Chrome (sur Android, PC ou Mac) et une connexion sécurisée HTTPS.");
             }
+
+            // Prévention pour l'environnement de test (iframe) qui bloque l'API Bluetooth
+            if (window.self !== window.top) {
+                return alert("⚠️ Blocage de sécurité : L'environnement de prévisualisation actuel interdit l'accès au Bluetooth.\n\nPour utiliser et tester l'imprimante thermique, vous devez télécharger ce fichier HTML et l'ouvrir directement avec Google Chrome ou Edge sur votre appareil.");
+            }
+
             try {
                 btDevice = await navigator.bluetooth.requestDevice({
                     acceptAllDevices: true,
@@ -1531,7 +1627,6 @@
         async function sendToPrinter(bufferArray) {
             if (!btCharacteristic) return alert("Imprimante Bluetooth non connectée ! Allez dans les réglages pour la jumeler.");
             try {
-                // Découpage en petits "chunks" obligatoire pour éviter la surcharge de la bande passante BLE
                 const CHUNK_SIZE = 100;
                 for (let i = 0; i < bufferArray.length; i += CHUNK_SIZE) {
                     const chunk = bufferArray.slice(i, i + CHUNK_SIZE);
@@ -1569,7 +1664,6 @@
             add([0x1B, 0x61, 0x00]); // Align Gauche
             
             if(ticket.isZ) {
-                // TICKET RAPPORT Z
                 add([0x1B, 0x45, 0x01]);
                 text("=== RAPPORT Z (CLOTURE) ===\n");
                 add([0x1B, 0x45, 0x00]);
@@ -1587,7 +1681,6 @@
                 add([0x1B, 0x45, 0x00]);
                 text("Tickets emis : " + ticket.count + "\n\n");
             } else {
-                // TICKET VENTE
                 text("Date: " + ticket.date + " " + ticket.time + "\n");
                 text("Op: " + ticket.cashier + " | TK: " + ticket.id + "\n");
                 if(ticket.customer) text("Client: " + removeAccents(ticket.customer) + "\n");
@@ -1596,7 +1689,6 @@
                 ticket.items.forEach(i => {
                     text(`${i.quantity}x ${removeAccents(i.name)}\n`);
                     const price = formatMoney(i.price * i.quantity);
-                    // Alignement à droite (Largeur standard: 32)
                     text(" ".repeat(Math.max(0, 32 - price.length)) + price + "\n");
                 });
 
@@ -1615,13 +1707,10 @@
             text("MERCI DE VOTRE VISITE\n");
             if(appSettings.returnPolicy) text(removeAccents(appSettings.returnPolicy) + "\n");
             text("SYLLA POS Ultimate\n");
-            text("\n\n\n\n"); // Avance papier pour faciliter la déchirure
+            text("\n\n\n\n"); 
 
-            // Impulsion Électrique pour Tiroir-caisse
-            add([0x1B, 0x70, 0x00, 0x19, 0xFA]); 
-            
-            // Commande de coupe (si supporté par l'imprimante)
-            add([0x1D, 0x56, 0x42, 0x00]); 
+            add([0x1B, 0x70, 0x00, 0x19, 0xFA]); // Tiroir
+            add([0x1D, 0x56, 0x42, 0x00]); // Coupe
 
             return buffer;
         }
@@ -1632,7 +1721,6 @@
         }
 
         async function testDrawer() {
-            // Unité de commande pure pour le tiroir-caisse
             const buffer = [0x1B, 0x40, 0x1B, 0x70, 0x00, 0x19, 0xFA];
             await sendToPrinter(buffer);
         }
