@@ -7,7 +7,6 @@
     
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Librairie Scanner QR/Barcode plus stable -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
     
     <script>
@@ -39,8 +38,10 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         
-        /* Ajout pour éviter le rebond de défilement (pull-to-refresh) sur mobile */
+        /* Optimisations pour Mobile */
         body { overscroll-behavior-y: none; }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+        .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
 
         @media print {
             @page { margin: 0; }
@@ -82,12 +83,12 @@
             </div>
             
             <button onclick="login()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-black py-4 rounded-xl shadow-lg hover:shadow-brand-500/30 transition-all active:scale-95 uppercase tracking-wider z-10">Connexion</button>
-            <p class="text-[10px] text-slate-400 mt-6 font-semibold z-10">SYLLA POS Ultimate • V4.2</p>
+            <p class="text-[10px] text-slate-400 mt-6 font-semibold z-10">SYLLA POS Ultimate • V4.3</p>
         </div>
     </div>
 
-    <!-- SIDEBAR NAVIGATION -->
-    <nav id="sidebar" class="hidden w-full lg:w-64 h-[70px] lg:h-full bg-dark-900 flex flex-row lg:flex-col z-[80] border-t lg:border-t-0 lg:border-r border-dark-800 flex-shrink-0 transition-all duration-300 order-2 lg:order-1">
+    <!-- SIDEBAR NAVIGATION (Mobile App Style) -->
+    <nav id="sidebar" class="hidden w-full lg:w-64 h-[65px] lg:h-full pb-safe lg:pb-0 bg-dark-900 flex flex-row lg:flex-col z-[80] border-t lg:border-t-0 lg:border-r border-dark-800 flex-shrink-0 transition-all duration-300 order-2 lg:order-1 shadow-[0_-4px_15px_rgba(0,0,0,0.1)] lg:shadow-none">
         <div class="p-5 items-center gap-3 border-b border-dark-800 hidden lg:flex">
             <div class="w-10 h-10 bg-white rounded flex items-center justify-center overflow-hidden">
                 <img id="nav-logo-img" src="https://i.postimg.cc/pL1JwGq7/Design-sans-titre-(3).png" class="w-full h-full object-cover">
@@ -99,23 +100,39 @@
             </div>
         </div>
         
-        <div class="flex-1 flex flex-row lg:flex-col overflow-x-auto lg:overflow-y-auto py-1 lg:py-4 gap-1 lg:gap-2 px-1 lg:px-3 justify-between lg:justify-start items-center lg:items-stretch no-scrollbar">
-            <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1 px-3 mt-2 hidden lg:block">Ventes</p>
-            <button onclick="switchView('view-pos')" id="nav-pos" class="nav-btn flex flex-col lg:flex-row lg:w-full items-center justify-center lg:justify-start gap-1 lg:gap-2 w-16 lg:w-auto h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-lg text-white bg-brand-600 transition font-bold text-[10px] lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-cash-register text-lg lg:text-base lg:w-5 text-center"></i> <span class="block lg:inline leading-none mt-1 lg:mt-0">Caisse</span></button>
-            <button onclick="switchView('view-customers')" id="nav-customers" class="nav-btn flex flex-col lg:flex-row lg:w-full items-center justify-center lg:justify-start gap-1 lg:gap-2 w-16 lg:w-auto h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-[10px] lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-users text-lg lg:text-base lg:w-5 text-center"></i> <span class="block lg:inline leading-none mt-1 lg:mt-0 truncate w-full text-center lg:text-left">Clients</span></button>
-            
-            <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1 px-3 mt-4 hidden lg:block admin-manager-only">Gestion</p>
-            <button onclick="switchView('view-stock')" id="nav-stock" class="nav-btn admin-manager-only flex flex-col lg:flex-row lg:w-full items-center justify-center lg:justify-start gap-1 lg:gap-2 w-16 lg:w-auto h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-[10px] lg:text-sm relative active:scale-95 lg:active:scale-100">
-                <i class="fa-solid fa-boxes-stacked text-lg lg:text-base lg:w-5 text-center"></i> <span class="block lg:inline leading-none mt-1 lg:mt-0 truncate w-full text-center lg:text-left">Stock</span>
-                <span id="stock-alert-badge" class="absolute top-1 right-1 lg:relative lg:ml-auto bg-action-500 text-white text-[9px] px-1.5 py-0.5 rounded-full hidden">0</span>
+        <div class="flex-1 flex flex-row lg:flex-col w-full h-full lg:py-4 gap-0 lg:gap-2 px-0 lg:px-3 justify-between lg:justify-start items-center lg:items-stretch">
+            <button onclick="switchView('view-pos')" id="nav-pos" class="nav-btn flex-1 lg:flex-none flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-2 h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-none lg:rounded-lg text-white bg-brand-600 transition-colors">
+                <i class="fa-solid fa-cash-register text-[18px] lg:text-base lg:w-5 text-center"></i>
+                <span class="text-[9px] lg:text-sm font-bold truncate w-full text-center lg:text-left leading-none">Caisse</span>
             </button>
-            <button onclick="switchView('view-expenses')" id="nav-expenses" class="nav-btn admin-manager-only flex flex-col lg:flex-row lg:w-full items-center justify-center lg:justify-start gap-1 lg:gap-2 w-16 lg:w-auto h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-[10px] lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-file-invoice-dollar text-lg lg:text-base lg:w-5 text-center"></i> <span class="block lg:inline leading-none mt-1 lg:mt-0 truncate w-full text-center lg:text-left">Dépenses</span></button>
+            <button onclick="switchView('view-customers')" id="nav-customers" class="nav-btn flex-1 lg:flex-none flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-2 h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-none lg:rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                <i class="fa-solid fa-users text-[18px] lg:text-base lg:w-5 text-center"></i>
+                <span class="text-[9px] lg:text-sm font-bold truncate w-full text-center lg:text-left leading-none">Clients</span>
+            </button>
             
-            <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1 px-3 mt-4 hidden lg:block admin-only">Direction</p>
-            <button onclick="switchView('view-dashboard')" id="nav-dashboard" class="nav-btn admin-only flex flex-col lg:flex-row lg:w-full items-center justify-center lg:justify-start gap-1 lg:gap-2 w-16 lg:w-auto h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-[10px] lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-chart-line text-lg lg:text-base lg:w-5 text-center"></i> <span class="block lg:inline leading-none mt-1 lg:mt-0 truncate w-full text-center lg:text-left">Rapports</span></button>
-            <button onclick="switchView('view-settings')" id="nav-settings" class="nav-btn admin-only flex flex-col lg:flex-row lg:w-full items-center justify-center lg:justify-start gap-1 lg:gap-2 w-16 lg:w-auto h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-[10px] lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-gear text-lg lg:text-base lg:w-5 text-center"></i> <span class="block lg:inline leading-none mt-1 lg:mt-0 truncate w-full text-center lg:text-left">Réglages</span></button>
+            <button onclick="switchView('view-stock')" id="nav-stock" class="nav-btn admin-manager-only flex-1 lg:flex-none flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-2 h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-none lg:rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors relative">
+                <i class="fa-solid fa-boxes-stacked text-[18px] lg:text-base lg:w-5 text-center"></i>
+                <span class="text-[9px] lg:text-sm font-bold truncate w-full text-center lg:text-left leading-none">Stock</span>
+                <span id="stock-alert-badge" class="absolute top-1 lg:top-auto right-[15%] lg:right-auto lg:ml-auto bg-action-500 text-white text-[8px] lg:text-[9px] px-1 lg:px-1.5 py-0.5 rounded-full hidden leading-none">0</span>
+            </button>
+            <button onclick="switchView('view-expenses')" id="nav-expenses" class="nav-btn admin-manager-only flex-1 lg:flex-none flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-2 h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-none lg:rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                <i class="fa-solid fa-file-invoice-dollar text-[18px] lg:text-base lg:w-5 text-center"></i>
+                <span class="text-[9px] lg:text-sm font-bold truncate w-full text-center lg:text-left leading-none">Dépenses</span>
+            </button>
             
-            <button onclick="logout()" class="lg:hidden flex flex-col items-center justify-center gap-1 w-16 h-full rounded-lg text-slate-400 hover:text-rose-500 transition font-bold text-[10px] active:scale-95"><i class="fa-solid fa-power-off text-lg"></i> <span class="block leading-none mt-1">Sortir</span></button>
+            <button onclick="switchView('view-dashboard')" id="nav-dashboard" class="nav-btn admin-only flex-1 lg:flex-none flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-2 h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-none lg:rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                <i class="fa-solid fa-chart-line text-[18px] lg:text-base lg:w-5 text-center"></i>
+                <span class="text-[9px] lg:text-sm font-bold truncate w-full text-center lg:text-left leading-none">Rapports</span>
+            </button>
+            <button onclick="switchView('view-settings')" id="nav-settings" class="nav-btn admin-only flex-1 lg:flex-none flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-2 h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-none lg:rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                <i class="fa-solid fa-gear text-[18px] lg:text-base lg:w-5 text-center"></i>
+                <span class="text-[9px] lg:text-sm font-bold truncate w-full text-center lg:text-left leading-none">Réglages</span>
+            </button>
+            
+            <button onclick="logout()" class="lg:hidden flex-1 flex flex-col items-center justify-center gap-1 h-full text-slate-400 hover:text-rose-500 transition-colors">
+                <i class="fa-solid fa-power-off text-[18px]"></i>
+                <span class="text-[9px] font-bold truncate w-full text-center leading-none">Sortir</span>
+            </button>
         </div>
         
         <div class="p-4 border-t border-dark-800 hidden lg:block">
@@ -131,7 +148,7 @@
     </nav>
 
     <!-- ZONE PRINCIPALE -->
-    <main id="app-main" class="hidden flex-1 h-full relative overflow-hidden bg-slate-100 flex flex-col order-1 lg:order-2">
+    <main id="app-main" class="hidden flex-1 h-full pt-safe lg:pt-0 relative overflow-hidden bg-slate-100 flex flex-col order-1 lg:order-2">
         
         <!-- VUE 1 : CAISSE (POS) -->
         <div id="view-pos" class="flex flex-1 h-full w-full relative overflow-hidden">
@@ -154,9 +171,9 @@
                     </div>
                 </header>
 
-                <div id="categories-container" class="px-2 md:px-4 py-2 flex gap-2 overflow-x-auto bg-slate-50 border-b border-slate-200 no-scrollbar shadow-inner z-0"></div>
-                <div class="flex-1 p-2 md:p-3 overflow-y-auto bg-slate-100/50 pb-24 lg:pb-3 custom-scrollbar">
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 md:gap-3" id="products-grid"></div>
+                <div id="categories-container" class="px-2 md:px-4 py-2 flex gap-2 overflow-x-auto bg-slate-50 border-b border-slate-200 no-scrollbar shadow-inner z-0 flex-shrink-0"></div>
+                <div class="flex-1 p-2 md:p-3 overflow-y-auto bg-slate-100/50 pb-20 lg:pb-3 custom-scrollbar">
+                    <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2 md:gap-3" id="products-grid"></div>
                 </div>
 
                 <button onclick="toggleMobileCart()" class="lg:hidden absolute bottom-4 right-4 bg-brand-600 text-white h-14 px-5 rounded-full shadow-[0_8px_30px_rgb(37,99,235,0.4)] z-[40] flex items-center gap-3 font-black text-lg active:scale-95 border-2 border-white transition-transform">
@@ -167,12 +184,12 @@
 
             <!-- Caisse / Panier -->
             <div id="cart-panel" class="fixed inset-0 top-0 left-0 w-full h-[100dvh] bg-white flex flex-col z-[90] transform translate-y-full transition-transform duration-300 lg:relative lg:translate-y-0 lg:w-1/3 lg:h-full shadow-2xl lg:shadow-none">
-                <div class="lg:hidden px-4 py-4 bg-slate-800 text-white flex justify-between items-center shadow-md z-10">
+                <div class="lg:hidden px-4 py-4 pt-safe bg-slate-800 text-white flex justify-between items-center shadow-md z-10 flex-shrink-0">
                     <h2 class="font-black uppercase flex items-center gap-2 text-lg"><i class="fa-solid fa-basket-shopping text-brand-400"></i> Panier actuel</h2>
                     <button onclick="toggleMobileCart()" class="w-10 h-10 bg-slate-700 hover:bg-slate-600 rounded-full flex items-center justify-center transition active:scale-95"><i class="fa-solid fa-chevron-down text-xl"></i></button>
                 </div>
 
-                <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2 flex-shrink-0">
                     <div class="flex-1 flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200">
                         <i class="fa-solid fa-user text-brand-500"></i>
                         <select id="cart-customer" class="flex-1 bg-transparent border-none text-xs font-bold text-slate-700 focus:ring-0 outline-none cursor-pointer truncate">
@@ -189,9 +206,9 @@
                     </div>
                 </div>
 
-                <div class="flex-1 overflow-y-auto p-3 flex flex-col gap-2 bg-slate-50" id="cart-items"></div>
+                <div class="flex-1 overflow-y-auto p-3 flex flex-col gap-2 bg-slate-50 custom-scrollbar" id="cart-items"></div>
 
-                <div class="p-4 border-t border-slate-200 bg-white">
+                <div class="p-4 border-t border-slate-200 bg-white pb-safe flex-shrink-0">
                     <div class="flex justify-between items-center mb-3">
                         <button onclick="promptClearCart()" class="text-rose-500 hover:text-rose-700 text-xs font-bold uppercase py-1 px-2 rounded hover:bg-rose-50 transition active:scale-95"><i class="fa-solid fa-trash-can mr-1"></i> Vider</button>
                         <div class="flex gap-2">
@@ -413,7 +430,7 @@
                             </div>
                             <div class="mt-4 pt-3 border-t border-dark-700 text-center">
                                 <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Licence Officielle</p>
-                                <p class="text-sm font-black text-brand-400">SYLLA POS Ultimate V4.2</p>
+                                <p class="text-sm font-black text-brand-400">SYLLA POS Ultimate V4.3</p>
                             </div>
                         </div>
                     </div>
@@ -637,7 +654,7 @@
         </div>
     </div>
 
-    <!-- MOTEUR JAVASCRIPT GLOBAL (Corrigé & Optimisé) -->
+    <!-- MOTEUR JAVASCRIPT GLOBAL -->
     <script>
         // --- CUSTOM ALERTS ---
         window.alert = function(msg) {
@@ -648,7 +665,7 @@
         };
 
         // --- VARIABLES GLOBALES ET DONNÉES LOCALES ---
-        let eImg = null; // <- BUG CORRIGÉ : Cette variable manquante cassait l'enregistrement des articles
+        let eImg = null; 
         let users = JSON.parse(localStorage.getItem('pos_v4_users')) || [{id:1, username:'admin', password:'admin', fullname:'Administrateur', role:'admin'}];
         let products = JSON.parse(localStorage.getItem('pos_v4_products')) || [];
         let categories = JSON.parse(localStorage.getItem('pos_v4_categories')) || ["Général"];
@@ -660,7 +677,6 @@
         
         let appSettings = JSON.parse(localStorage.getItem('pos_v4_settings')) || {};
         
-        // Valeurs par défaut robustes pour les paramètres
         const defaultSettings = { name: "SYLLA", currency: "FCFA", address: "Adresse du commerce", phone: "Téléphone", legal: "NIF/RCCM", returnPolicy: "Merci de votre visite !", promos: [], logo: "https://i.postimg.cc/pL1JwGq7/Design-sans-titre-(3).png" };
         appSettings = { ...defaultSettings, ...appSettings };
         if (!appSettings.promos) appSettings.promos = [];
@@ -729,7 +745,6 @@
                 e.preventDefault();
                 const v = e.target.value.trim().toLowerCase(); 
                 if(!v) return;
-                // Scanner cherche une correspondance exacte d'abord
                 const m = products.find(p => p.ref.toLowerCase()===v || p.name.toLowerCase()===v); 
                 if(m) { 
                     addToCart(m.id); 
@@ -759,7 +774,10 @@
             });
         }
 
-        // --- PANIER ---
+        // --- PANIER (AVEC DEBOUNCE ANTI-DOUBLE SCAN) ---
+        let lastCartAddId = null;
+        let lastCartAddTime = 0;
+
         function renderCart() {
             const c = document.getElementById('cart-items');
             if(!cart.length) { c.innerHTML=`<div class="flex flex-col items-center justify-center h-full text-slate-300"><i class="fa-solid fa-basket-shopping text-3xl mb-2"></i><p class="font-bold text-[10px] uppercase tracking-widest">Panier Vide</p></div>`; document.getElementById('subtotal').textContent=formatMoney(0); document.getElementById('total').textContent=formatMoney(0); document.getElementById('promo-discount-row').classList.add('hidden'); document.getElementById('pay-button').disabled=true; updateMobBtn(0,0); return; }
@@ -770,7 +788,26 @@
             document.getElementById('total').textContent=formatMoney(tot); document.getElementById('pay-button').disabled=false; updateMobBtn(tot,qty);
         }
         function updateMobBtn(t,q) { document.getElementById('mobile-cart-total').textContent=formatMoney(t); const b=document.getElementById('mobile-cart-badge'); b.textContent=q; b.classList.toggle('hidden', q===0); }
-        function addToCart(id) { const p=products.find(x=>x.id===id); if(p.manageStock!==false && p.stock<=0) return alert("Rupture de stock."); const e=cart.find(x=>x.id===id); if(e){ if(p.manageStock!==false && e.quantity>=p.stock) return alert("Stock max atteint."); e.quantity++; } else cart.push({...p, quantity:1}); renderCart(); }
+        
+        function addToCart(id) { 
+            const now = Date.now();
+            // Bloque le scan multiple si le même ID est scanné à moins de 400ms d'intervalle
+            if (lastCartAddId === id && (now - lastCartAddTime) < 400) return; 
+            lastCartAddId = id; 
+            lastCartAddTime = now;
+
+            const p=products.find(x=>x.id===id); 
+            if(p.manageStock!==false && p.stock<=0) return alert("Rupture de stock."); 
+            const e=cart.find(x=>x.id===id); 
+            if(e){ 
+                if(p.manageStock!==false && e.quantity>=p.stock) return alert("Stock max atteint."); 
+                e.quantity++; 
+            } else {
+                cart.push({...p, quantity:1}); 
+            }
+            renderCart(); 
+        }
+
         function updateQty(i,c) { const p=products.find(x=>x.id===cart[i].id); if(c>0 && p.manageStock!==false && cart[i].quantity>=p.stock) return; cart[i].quantity+=c; if(cart[i].quantity<=0) cart.splice(i,1); renderCart(); }
         function silentClearCart() { cart=[]; activePromo=null; document.getElementById('promo-code-input').value=''; document.getElementById('cart-customer').value=''; renderCart(); }
         function promptClearCart() { if(cart.length && confirm("Vider le panier actuel ?")) silentClearCart(); }
@@ -789,12 +826,12 @@
         function recallCart(i) { if(cart.length && !confirm("Le panier actuel sera écrasé. Continuer ?")) return; cart = [...suspendedTickets[i].cart]; activePromo = suspendedTickets[i].promo; document.getElementById('cart-customer').value = suspendedTickets[i].cust; suspendedTickets.splice(i,1); saveData(); renderCart(); updateSuspendedBadge(); closeSuspended(); }
 
         // --- ENCAISSEMENT ---
-        function selectPaymentMethod(m) { cPayMeth=m; ['especes','mobile','carte','credit'].forEach(id=>{document.getElementById(`btn-pay-${id}`).className=`border border-slate-200 text-slate-600 hover:bg-slate-100 py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase ${id==='credit'?'bg-rose-50 text-rose-700':''}`}); 
-        let bg = m==='credit'?'border-2 border-rose-500 bg-rose-50 text-rose-700':m==='mobile'?'border-2 border-action-500 bg-action-50 text-action-700':'border-2 border-brand-500 bg-brand-50 text-brand-700'; document.getElementById(`btn-pay-${m}`).className=`py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase ${bg}`; }
+        function selectPaymentMethod(m) { cPayMeth=m; ['especes','mobile','carte','credit'].forEach(id=>{document.getElementById(`btn-pay-${id}`).className=`border border-slate-200 text-slate-600 hover:bg-slate-100 py-3 lg:py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase ${id==='credit'?'bg-rose-50 text-rose-700':''}`}); 
+        let bg = m==='credit'?'border-2 border-rose-500 bg-rose-50 text-rose-700':m==='mobile'?'border-2 border-action-500 bg-action-50 text-action-700':'border-2 border-brand-500 bg-brand-50 text-brand-700'; document.getElementById(`btn-pay-${m}`).className=`py-3 lg:py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase ${bg}`; }
 
         function processPayment() {
             if(!cart.length) return; 
-            actionDebtMode = false; // Reset global switch
+            actionDebtMode = false;
             let sub = cart.reduce((s,i)=>s+(i.price*i.quantity),0); 
             finalTot = activePromo ? sub-(sub*(activePromo.discount/100)) : sub;
             
@@ -807,12 +844,11 @@
         }
 
         function addC(a) { const i=document.getElementById('cash-given'); i.value=(parseInt(i.value)||0)+a; calcChange(); i.focus(); }
-        function calcChange() { const inp = document.getElementById('cash-given').value; const g=inp===''?0:parseInt(inp)||0; const c=g-finalTot; const b=document.getElementById('btn-val-cash'); const d=document.getElementById('cash-change'); if(c>=0){d.textContent=formatMoney(c); d.className="text-xl font-black text-money-500"; b.disabled=false;}else{d.textContent="Montant insuffisant"; d.className="text-xs font-bold text-rose-500"; b.disabled=true;} }
+        function calcChange() { const inp = document.getElementById('cash-given').value; const g=inp===''?0:parseInt(inp)||0; const c=g-finalTot; const b=document.getElementById('btn-val-cash'); const d=document.getElementById('cash-change'); if(c>=0){d.textContent=formatMoney(c); d.className="text-lg md:text-xl font-black text-money-500"; b.disabled=false;}else{d.textContent="Montant insuffisant"; d.className="text-[10px] md:text-xs font-bold text-rose-500"; b.disabled=true;} }
         function closeCash() { document.getElementById('cash-modal-content').classList.replace('scale-100','scale-95'); setTimeout(()=>document.getElementById('cash-modal').classList.add('hidden'),200); }
         
         function validCash() { 
             const inp = document.getElementById('cash-given').value; 
-            // BUG CORRIGÉ : Si on tape "0", ce n'est plus forcé à finalTot. S'il est vide => finalTot par défaut (paiement exact)
             let g = inp === '' ? finalTot : parseInt(inp);
             if (isNaN(g) || g < finalTot) return; 
             closeCash(); 
@@ -892,7 +928,7 @@
             const id=document.getElementById('prod-id').value; const r=document.getElementById('prod-ref').value.toUpperCase()||"ART-"+Math.floor(100+Math.random()*900); const n=document.getElementById('prod-name').value.trim(); const c=document.getElementById('prod-cat').value; const b=parseInt(document.getElementById('prod-buy').value)||0; const p=parseInt(document.getElementById('prod-price').value); const ms=document.getElementById('prod-mstock').checked; const s=ms?parseInt(document.getElementById('prod-stock').value)||0:0; const alt=ms?parseInt(document.getElementById('prod-alert').value)||0:0;
             if(!n || isNaN(p)) return alert("Le nom et le prix de vente sont obligatoires.");
             if(id) { const px=products.findIndex(x=>x.id==id); if(px!==-1) products[px]={...products[px], ref:r, name:n, category:c, buyPrice:b, price:p, manageStock:ms, stock:s, alertThreshold:alt, image:eImg}; } else { products.unshift({id:Date.now(), ref:r, name:n, category:c, buyPrice:b, price:p, manageStock:ms, stock:s, alertThreshold:alt, image:eImg}); }
-            eImg = null; // Reset image buffer
+            eImg = null; 
             saveData(); renderStock(); closeProductModal(); if(!document.getElementById('view-pos').classList.contains('hidden')) filterProducts(document.getElementById('search-input').value);
         }
         function deleteProduct(id) { if(confirm("Supprimer cet article définitivement ?")) { products=products.filter(p=>p.id!==id); saveData(); renderStock(); } }
@@ -1013,7 +1049,6 @@
         function closeTicketView() { document.getElementById('ticket-view-content').classList.replace('scale-100','scale-95'); setTimeout(()=>document.getElementById('ticket-view-modal').classList.add('hidden'), 200); }
 
         function renderDashboard() {
-            // BUG CORRIGÉ : Si les dates sont supprimées par l'utilisateur, on évite le plantage avec des valeurs par défaut robustes
             const sVal = document.getElementById('rep-start').value;
             const eVal = document.getElementById('rep-end').value;
             const start = sVal ? new Date(sVal).setHours(0,0,0,0) : 0;
@@ -1050,7 +1085,6 @@
             let ca=0, csh=0, mob=0, crd=0, cst=0; tSales.forEach(s => { ca+=s.total; cst+=s.cost; if(s.method==='Espèces') csh+=s.total; else if(s.method.includes('Mobile') || s.method.includes('Wave') || s.method.includes('Orange') || s.method.includes('MTN') || s.method.includes('Moov')) mob+=s.total; else if(s.method!=='Crédit / Dette') crd+=s.total; });
             const exp = tExp.reduce((s,x)=>s+x.amount,0);
             
-            // Ajouter les paiements de dette en espèces au tiroir caisse
             const dp = debtPayments.filter(d=>d.date===today);
             dp.forEach(d => { if(d.method==='Espèces') csh+=d.amount; else if(d.method!=='Carte Bancaire') mob+=d.amount; else crd+=d.amount; });
 
@@ -1104,7 +1138,6 @@
             document.getElementById('set-store-legal').value = appSettings.legal || '';
             document.getElementById('set-store-return').value = appSettings.returnPolicy || '';
 
-            // Application du Verrouillage de Licence sur l'UI
             if(appSettings.isLocked) {
                 document.getElementById('set-store-name').disabled = true;
                 document.getElementById('btn-lock-license').classList.add('hidden');
@@ -1136,7 +1169,6 @@
         }
         function handleLogoUpload(e) { if(!e.target.files[0]) return; const r = new FileReader(); r.onload=ev=>{ appSettings.logo=ev.target.result; saveData(); applySettingsUI(); initApp(); alert("Logo mis à jour."); }; r.readAsDataURL(e.target.files[0]); }
         function saveSettings() { 
-            // Anti-Pirate : On ignore la modification du nom si la licence est scellée
             if(!appSettings.isLocked) {
                 appSettings.name = document.getElementById('set-store-name').value.trim();
             }
@@ -1212,7 +1244,6 @@
             if(id) { 
                 const ix=users.findIndex(x=>x.id==Number(id)); 
                 if(ix!==-1) {
-                    // Anti-Pirate: On ignore toute modif autre que le mot de passe pour l'Admin 1 si la licence est scellée
                     if(Number(id) === 1 && appSettings.isLocked) {
                         users[ix].password = p;
                     } else {
@@ -1239,7 +1270,6 @@
                 try{
                     const d=JSON.parse(ev.target.result); 
                     
-                    // BOUCLIER ANTI-PIRATAGE: Empêche la restauration d'écraser la licence scellée locale
                     if(appSettings.isLocked) {
                         if(d.appSettings) { d.appSettings.name = appSettings.name; d.appSettings.isLocked = true; }
                         if(d.users) {
@@ -1287,10 +1317,13 @@
             } 
         }
 
-        // --- CAMERA SCANNER (FIABILISÉ AVEC FALLBACK MULTI-APPAREILS) ---
+        // --- CAMERA SCANNER (ANTI-DOUBLE SCAN) ---
         let html5QrCode = null; let currentScannerTarget = 'pos';
+        let isProcessingCameraScan = false;
+
         function startCameraScanner(target = 'pos') { 
             currentScannerTarget = target; 
+            isProcessingCameraScan = false;
             document.getElementById('scanner-modal').classList.remove('hidden'); 
             
             setTimeout(() => {
@@ -1299,20 +1332,18 @@
                     html5QrCode = new Html5Qrcode("qr-reader");
                     const config = { fps: 15, qrbox: { width: 250, height: 150 } };
                     
-                    // On tente la caméra arrière en priorité (Mobile/Tablette)
                     html5QrCode.start({ facingMode: "environment" }, config, 
                         (decodedText) => { onScanSuccess(decodedText); },
-                        (errorMessage) => { /* Ignore frame errors */ }
+                        (errorMessage) => { }
                     ).catch((err) => {
-                        console.warn("Caméra arrière non trouvée, recherche des caméras disponibles...", err);
-                        // Fallback : Si échec (ex: PC Portable), on prend la première caméra disponible
+                        console.warn("Caméra arrière non trouvée", err);
                         Html5Qrcode.getCameras().then(devices => {
                             if (devices && devices.length) {
                                 html5QrCode.start(devices[0].id, config,
                                     (decodedText) => { onScanSuccess(decodedText); },
-                                    (errorMessage) => { /* Ignore frame errors */ }
+                                    (errorMessage) => { }
                                 ).catch(e => {
-                                    alert("Impossible d'accéder au flux de la caméra.");
+                                    alert("Impossible d'accéder au flux.");
                                     stopCameraScanner();
                                 });
                             } else {
@@ -1320,7 +1351,7 @@
                                 stopCameraScanner();
                             }
                         }).catch(e => {
-                            alert("Erreur lors de la détection des caméras.");
+                            alert("Erreur de détection.");
                             stopCameraScanner();
                         });
                     });
@@ -1336,6 +1367,7 @@
                         html5QrCode.clear();
                         html5QrCode = null;
                         document.getElementById('qr-reader').innerHTML = "Activation de la caméra...";
+                        isProcessingCameraScan = false;
                     }).catch(e => console.warn(e)); 
                 } 
                 document.getElementById('scanner-modal').classList.add('hidden'); 
@@ -1343,6 +1375,9 @@
         }
         
         function onScanSuccess(txt) { 
+            if (isProcessingCameraScan) return;
+            isProcessingCameraScan = true;
+
             stopCameraScanner(); 
             if (currentScannerTarget === 'pos') { 
                 const inp = document.getElementById('search-input'); inp.value = txt; 
@@ -1350,7 +1385,6 @@
                 if(m) { addToCart(m.id); inp.value=''; filterProducts(''); } else filterProducts(txt); 
             } else if (currentScannerTarget === 'product') { 
                 document.getElementById('prod-ref').value = txt; 
-                // Petite notification visuelle au lieu d'une alerte bloquante
                 alert("Code assigné : " + txt); 
             } 
         }
@@ -1362,12 +1396,8 @@
         document.addEventListener('keydown', function(e) {
             if(!currentUser || document.getElementById('login-screen').classList.contains('hidden') === false) return;
             
-            const activeTag = document.activeElement.tagName.toLowerCase();
-            const isTypingInField = activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
-
-            // DÉTECTION SCANNER GLOBAL (Si on est sur la caisse)
+            // DÉTECTION SCANNER GLOBAL
             if (!document.getElementById('view-pos').classList.contains('hidden')) {
-                // Si l'utilisateur a DÉJÀ cliqué dans la barre de recherche, la barre s'en occupe elle-même (handleSearchKey)
                 if(document.activeElement.id !== 'search-input') {
                     if (e.key === 'Enter' && globalBarcodeBuffer.length >= 3) {
                         e.preventDefault();
@@ -1376,7 +1406,6 @@
                         if (m) {
                             addToCart(m.id);
                         } else {
-                            // Seulement si ça ressemble vraiment à un scan (plus de 5 caractères)
                             if(globalBarcodeBuffer.length > 5) alert("Article non trouvé : " + globalBarcodeBuffer.toUpperCase());
                         }
                         globalBarcodeBuffer = '';
@@ -1384,39 +1413,18 @@
                         return;
                     }
 
-                    // Si c'est un caractère imprimable (1 seule lettre/chiffre), on l'ajoute au buffer
                     if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
                         globalBarcodeBuffer += e.key;
                         clearTimeout(globalBarcodeTimer);
-                        // Les scanners tapent très vite. Si rien n'est tapé pendant 50ms, c'est que c'est un humain, on vide le buffer.
-                        globalBarcodeTimer = setTimeout(() => {
-                            globalBarcodeBuffer = ''; 
-                        }, 50); 
+                        globalBarcodeTimer = setTimeout(() => { globalBarcodeBuffer = ''; }, 50); 
                     }
                 }
             }
 
             // RACCOURCIS CLAVIER
-            // F2: Recherche
-            if (e.key === 'F2') {
-                e.preventDefault();
-                switchView('view-pos');
-                document.getElementById('search-input').focus();
-            }
-            // F4: Encaisser
-            else if (e.key === 'F4') {
-                e.preventDefault();
-                if (!document.getElementById('view-pos').classList.contains('hidden') && cart.length > 0) {
-                    processPayment();
-                }
-            }
-            // F8 ou Echap: Vider (si pos actif)
-            else if (e.key === 'F8') {
-                e.preventDefault();
-                if (!document.getElementById('view-pos').classList.contains('hidden') && cart.length > 0) {
-                    promptClearCart();
-                }
-            }
+            if (e.key === 'F2') { e.preventDefault(); switchView('view-pos'); document.getElementById('search-input').focus(); }
+            else if (e.key === 'F4') { e.preventDefault(); if (!document.getElementById('view-pos').classList.contains('hidden') && cart.length > 0) processPayment(); }
+            else if (e.key === 'F8') { e.preventDefault(); if (!document.getElementById('view-pos').classList.contains('hidden') && cart.length > 0) promptClearCart(); }
         });
 
         const td = new Date().toISOString().split('T')[0];
