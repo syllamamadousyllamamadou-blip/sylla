@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SYLLA POS - Édition Ultimate</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Librairie Scanner QR/Barcode plus stable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: { 
+                            brand: { 50: '#eff6ff', 500: '#3b82f6', 600: '#2563eb', 900: '#1e3a8a' },
+                            money: { 50: '#ecfdf5', 500: '#10b981', 600: '#059669', 900: '#064e3b' },
+                            action: { 50: '#fff7ed', 500: '#f97316', 600: '#ea580c', 900: '#7c2d12' },
+                            dark: { 800: '#1e293b', 900: '#0f172a' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f8fafc; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        .receipt-paper { background-color: #fff; color: black; }
+        .receipt-edge { background-image: radial-gradient(circle at 8px 0, transparent 8px, white 9px); background-size: 16px 16px; background-repeat: repeat-x; height: 16px; margin-top: -1px; }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @media print {
+            @page { margin: 0; }
+            body * { visibility: hidden; }
+            .print-area, .print-area * { visibility: visible; }
+            .print-area { position: absolute; left: 0; top: 0; width: 100%; display: block; padding: 0; margin: 0; background: white;}
+            .no-print, .receipt-edge { display: none !important; }
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: white; }
+            .print-receipt { width: 100%; max-width: 80mm; margin: 0 auto; }
+            .print-a4 { width: 210mm; padding: 10mm; font-size: 12px; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 h-screen overflow-hidden flex flex-col lg:flex-row text-slate-800 text-sm">
+
+    <!-- ÉCRAN DE CONNEXION -->
+    <div id="login-screen" class="fixed inset-0 bg-dark-900 z-[100] flex items-center justify-center backdrop-blur-md p-4 transition-opacity duration-300">
+        <div class="bg-white p-8 md:p-10 rounded-2xl shadow-2xl w-full max-w-md flex flex-col items-center border-t-4 border-brand-600 relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-brand-50 rounded-full opacity-50"></div>
+            
+            <div class="w-24 h-24 bg-white rounded-2xl flex items-center justify-center mb-4 border border-slate-200 shadow-sm overflow-hidden z-10">
+                <img id="login-logo-img" src="https://i.postimg.cc/pL1JwGq7/Design-sans-titre-(3).png" class="w-full h-full object-cover">
+                <i class="fa-solid fa-store text-4xl text-brand-500 hidden" id="login-icon"></i>
+            </div>
+            <h2 class="text-2xl font-black text-slate-800 mb-1 z-10 tracking-tight" id="login-store-name">SYLLA</h2>
+            <p class="text-xs text-slate-500 mb-8 font-bold uppercase tracking-widest z-10">Authentification</p>
+            
+            <div class="w-full mb-4 z-10">
+                <div class="relative">
+                    <i class="fa-solid fa-user absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="login-username" class="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-300 rounded-xl focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-100 outline-none font-bold text-slate-800 transition" placeholder="Identifiant" autocomplete="off">
+                </div>
+            </div>
+            <div class="w-full mb-6 z-10">
+                <div class="relative">
+                    <i class="fa-solid fa-lock absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                    <input type="password" id="login-password" onkeypress="if(event.key==='Enter') login()" class="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-300 rounded-xl focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-100 outline-none font-bold text-slate-800 transition" placeholder="Mot de passe">
+                </div>
+            </div>
+            
+            <button onclick="login()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-black py-4 rounded-xl shadow-lg hover:shadow-brand-500/30 transition-all active:scale-95 uppercase tracking-wider z-10">Connexion</button>
+            <p class="text-[10px] text-slate-400 mt-6 font-semibold z-10">SYLLA POS Ultimate • V4.2</p>
+        </div>
+    </div>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <nav id="sidebar" class="hidden w-full lg:w-64 h-14 lg:h-full bg-dark-900 flex flex-row lg:flex-col z-50 border-r border-dark-800 flex-shrink-0 transition-all duration-300 order-2 lg:order-1">
+        <div class="p-5 items-center gap-3 border-b border-dark-800 hidden lg:flex">
+            <div class="w-10 h-10 bg-white rounded flex items-center justify-center overflow-hidden">
+                <img id="nav-logo-img" src="https://i.postimg.cc/pL1JwGq7/Design-sans-titre-(3).png" class="w-full h-full object-cover">
+                <i class="fa-solid fa-store text-brand-600 hidden" id="nav-icon"></i>
+            </div>
+            <div class="overflow-hidden">
+                <h1 class="text-white font-black truncate" id="nav-store-name">SYLLA</h1>
+                <p class="text-[10px] text-action-500 font-bold uppercase truncate" id="nav-user-role">Rôle</p>
+            </div>
+        </div>
+        
+        <div class="flex-1 flex flex-row lg:flex-col overflow-x-auto lg:overflow-y-auto py-2 lg:py-4 gap-1 lg:gap-2 px-2 lg:px-3 justify-around lg:justify-start items-center lg:items-stretch no-scrollbar">
+            <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1 px-3 mt-2 hidden lg:block">Ventes</p>
+            <button onclick="switchView('view-pos')" id="nav-pos" class="nav-btn flex lg:w-full items-center justify-center lg:justify-start gap-2 px-4 py-2 lg:py-2.5 rounded-lg text-white bg-brand-600 transition font-bold text-xs lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-cash-register lg:w-5 text-center"></i> <span class="hidden md:inline">Caisse</span></button>
+            <button onclick="switchView('view-customers')" id="nav-customers" class="nav-btn flex lg:w-full items-center justify-center lg:justify-start gap-2 px-4 py-2 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-xs lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-users lg:w-5 text-center"></i> <span class="hidden md:inline">Clients & Dettes</span></button>
+            
+            <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1 px-3 mt-4 hidden lg:block admin-manager-only">Gestion</p>
+            <button onclick="switchView('view-stock')" id="nav-stock" class="nav-btn admin-manager-only flex lg:w-full items-center justify-center lg:justify-start gap-2 px-4 py-2 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-xs lg:text-sm relative active:scale-95 lg:active:scale-100">
+                <i class="fa-solid fa-boxes-stacked lg:w-5 text-center"></i> <span class="hidden md:inline">Inventaire</span>
+                <span id="stock-alert-badge" class="absolute top-1 right-1 lg:relative lg:ml-auto bg-action-500 text-white text-[9px] px-1.5 py-0.5 rounded-full hidden">0</span>
+            </button>
+            <button onclick="switchView('view-expenses')" id="nav-expenses" class="nav-btn admin-manager-only flex lg:w-full items-center justify-center lg:justify-start gap-2 px-4 py-2 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-xs lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-file-invoice-dollar lg:w-5 text-center"></i> <span class="hidden md:inline">Dépenses</span></button>
+            
+            <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1 px-3 mt-4 hidden lg:block admin-only">Direction</p>
+            <button onclick="switchView('view-dashboard')" id="nav-dashboard" class="nav-btn admin-only flex lg:w-full items-center justify-center lg:justify-start gap-2 px-4 py-2 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-xs lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-chart-line lg:w-5 text-center"></i> <span class="hidden md:inline">Rapports</span></button>
+            <button onclick="switchView('view-settings')" id="nav-settings" class="nav-btn admin-only flex lg:w-full items-center justify-center lg:justify-start gap-2 px-4 py-2 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-xs lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-gear lg:w-5 text-center"></i> <span class="hidden md:inline">Paramètres</span></button>
+            
+            <button onclick="logout()" class="lg:hidden flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-rose-500 transition font-bold text-xs"><i class="fa-solid fa-power-off"></i></button>
+        </div>
+        
+        <div class="p-4 border-t border-dark-800 hidden lg:block">
+            <div class="flex items-center gap-3 mb-4 px-2 text-slate-300">
+                <div class="w-8 h-8 rounded-full bg-brand-900 text-brand-100 flex items-center justify-center font-bold text-xs uppercase border border-brand-700" id="nav-user-initial">A</div>
+                <div class="truncate">
+                    <p class="font-bold text-sm text-white truncate" id="nav-user-name">Utilisateur</p>
+                    <p class="text-[10px] text-money-500 font-bold"><i class="fa-solid fa-circle text-[8px]"></i> En ligne</p>
+                </div>
+            </div>
+            <button onclick="logout()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-rose-600 transition font-bold text-xs uppercase border border-dark-700 hover:border-rose-500"><i class="fa-solid fa-power-off"></i> Déconnexion</button>
+        </div>
+    </nav>
+
+    <!-- ZONE PRINCIPALE -->
+    <main id="app-main" class="hidden flex-1 h-full relative overflow-hidden bg-slate-100 flex flex-col order-1 lg:order-2">
+        
+        <!-- VUE 1 : CAISSE (POS) -->
+        <div id="view-pos" class="flex flex-1 h-full w-full relative overflow-hidden">
+            <!-- Catalogue -->
+            <div class="w-full lg:w-2/3 h-full flex flex-col bg-white relative z-0 border-r border-slate-200">
+                <header class="px-4 py-3 flex justify-between items-center border-b border-slate-200 bg-white z-10 shadow-sm">
+                    <div class="hidden md:block">
+                        <h2 class="text-lg font-black text-slate-800 uppercase tracking-tight flex items-center gap-2" id="header-caisse-name">Caisse Principale</h2>
+                    </div>
+                    <div class="relative w-full md:w-2/3 flex gap-2">
+                        <div class="relative flex-1">
+                            <i class="fa-solid fa-barcode absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="search-input" onkeypress="handleSearchKey(event)" oninput="filterProducts(this.value)" placeholder="Scanner ou rechercher..." class="w-full pl-9 pr-3 py-2.5 bg-slate-100 border border-slate-200 rounded-lg focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 outline-none font-bold transition text-sm">
+                            <div class="absolute right-3 top-1/2 transform -translate-y-1/2 hidden lg:flex gap-2 pointer-events-none">
+                                <span class="bg-slate-200 text-slate-500 text-[9px] px-1.5 py-0.5 rounded font-bold border border-slate-300" title="Raccourci Recherche">F2</span>
+                                <span class="bg-slate-200 text-slate-500 text-[9px] px-1.5 py-0.5 rounded font-bold border border-slate-300" title="Raccourci Encaisser">F4</span>
+                            </div>
+                        </div>
+                        <button onclick="startCameraScanner('pos')" class="bg-slate-800 text-white px-4 rounded-lg hover:bg-slate-700 transition flex items-center justify-center shadow-sm active:scale-95"><i class="fa-solid fa-camera"></i></button>
+                    </div>
+                </header>
+
+                <div id="categories-container" class="px-4 py-2.5 flex gap-2 overflow-x-auto bg-slate-50 border-b border-slate-200 no-scrollbar shadow-inner z-0"></div>
+                <div class="flex-1 p-3 overflow-y-auto bg-slate-100/50 pb-24 lg:pb-3">
+                    <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-5 gap-3" id="products-grid"></div>
+                </div>
+
+                <button onclick="toggleMobileCart()" class="lg:hidden absolute bottom-6 right-6 bg-brand-600 text-white h-14 px-6 rounded-full shadow-[0_8px_30px_rgb(0,0,0,0.2)] z-40 flex items-center gap-3 font-black text-lg active:scale-95 border-2 border-white transition-transform">
+                    <i class="fa-solid fa-basket-shopping"></i> <span id="mobile-cart-total">0 F</span>
+                    <div id="mobile-cart-badge" class="absolute -top-2 -right-2 bg-action-500 text-[11px] w-6 h-6 rounded-full flex items-center justify-center border-2 border-white hidden">0</div>
+                </button>
+            </div>
+
+            <!-- Caisse / Panier -->
+            <div id="cart-panel" class="fixed inset-0 top-0 left-0 w-full h-full bg-white flex flex-col z-[60] transform translate-y-full transition-transform duration-300 lg:relative lg:translate-y-0 lg:w-1/3 shadow-2xl lg:shadow-none">
+                <div class="lg:hidden px-4 py-3 bg-slate-800 text-white flex justify-between items-center">
+                    <h2 class="font-black uppercase flex items-center gap-2"><i class="fa-solid fa-basket-shopping text-brand-400"></i> Panier actuel</h2>
+                    <button onclick="toggleMobileCart()" class="p-2 bg-slate-700 rounded-lg"><i class="fa-solid fa-chevron-down"></i></button>
+                </div>
+
+                <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                    <div class="flex-1 flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+                        <i class="fa-solid fa-user text-brand-500"></i>
+                        <select id="cart-customer" class="flex-1 bg-transparent border-none text-xs font-bold text-slate-700 focus:ring-0 outline-none cursor-pointer truncate">
+                            <option value="">Client Anonyme</option>
+                        </select>
+                        <button onclick="openCustomerModal()" class="text-brand-600 hover:text-brand-800 transition active:scale-95" title="Ajouter Client"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                    <div class="flex gap-1">
+                        <button onclick="suspendCart()" class="bg-action-50 text-action-600 border border-action-200 px-3 py-2 rounded-lg text-xs font-bold hover:bg-action-100 transition active:scale-95" title="Mettre en attente"><i class="fa-solid fa-pause"></i></button>
+                        <button onclick="showSuspended()" class="bg-slate-100 text-slate-600 border border-slate-200 px-3 py-2 rounded-lg text-xs font-bold hover:bg-slate-200 transition relative active:scale-95" title="Rappeler un ticket">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                            <span id="suspended-badge" class="absolute -top-1.5 -right-1.5 bg-action-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center hidden">0</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-3 flex flex-col gap-2 bg-slate-50" id="cart-items"></div>
+
+                <div class="p-4 border-t border-slate-200 bg-white">
+                    <div class="flex justify-between items-center mb-3">
+                        <button onclick="promptClearCart()" class="text-rose-500 hover:text-rose-700 text-xs font-bold uppercase py-1 px-2 rounded hover:bg-rose-50 transition active:scale-95"><i class="fa-solid fa-trash-can mr-1"></i> Vider</button>
+                        <div class="flex gap-2">
+                            <input type="text" id="promo-code-input" placeholder="CODE PROMO" class="w-28 px-2 py-1.5 border border-slate-300 rounded text-xs uppercase font-bold focus:border-brand-500 outline-none transition">
+                            <button onclick="applyPromoCode()" class="bg-slate-800 text-white px-3 rounded text-xs font-bold hover:bg-slate-700 active:scale-95 transition">OK</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 mb-4">
+                        <div class="flex justify-between text-slate-500 text-sm font-bold mb-1"><span>Sous-total</span><span id="subtotal">0 F</span></div>
+                        <div class="flex justify-between text-money-600 text-sm font-bold mb-2 hidden" id="promo-discount-row"><span>Remise (<span id="promo-name"></span>)</span><span id="promo-amount">-0 F</span></div>
+                        <div class="flex justify-between text-2xl font-black text-slate-900 border-t border-slate-200 pt-2 mt-1"><span>TOTAL</span><span id="total">0 F</span></div>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-2 mb-3">
+                        <button id="btn-pay-especes" onclick="selectPaymentMethod('especes')" class="border-2 border-brand-500 bg-brand-50 text-brand-700 py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase"><i class="fa-solid fa-money-bill-wave mb-1 text-base"></i> Espèces</button>
+                        <button id="btn-pay-mobile" onclick="selectPaymentMethod('mobile')" class="border border-slate-200 text-slate-600 hover:bg-slate-100 py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase"><i class="fa-solid fa-mobile-screen mb-1 text-base text-action-500"></i> Mobile</button>
+                        <button id="btn-pay-carte" onclick="selectPaymentMethod('carte')" class="border border-slate-200 text-slate-600 hover:bg-slate-100 py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase"><i class="fa-regular fa-credit-card mb-1 text-base text-slate-500"></i> Carte</button>
+                        <button id="btn-pay-credit" onclick="selectPaymentMethod('credit')" class="border border-slate-200 text-slate-600 hover:bg-slate-100 py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase"><i class="fa-solid fa-hand-holding-dollar mb-1 text-base text-rose-500"></i> À Crédit</button>
+                    </div>
+                    <button onclick="processPayment()" id="pay-button" class="w-full bg-money-500 hover:bg-money-600 text-white text-lg font-black py-4 rounded-xl shadow-[0_4px_15px_rgb(16,185,129,0.3)] transition active:scale-95 disabled:bg-slate-300 disabled:shadow-none uppercase tracking-widest flex items-center justify-center gap-2" disabled>
+                        Encaisser <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VUE 2 : STOCK & INVENTAIRE -->
+        <div id="view-stock" class="hidden flex-1 h-full w-full bg-slate-50 flex flex-col relative">
+            <header class="bg-white px-4 md:px-8 py-4 md:py-5 border-b border-slate-200 flex flex-col md:flex-row md:justify-between md:items-center shadow-sm z-10 gap-4">
+                <div>
+                    <h2 class="text-xl md:text-2xl font-black text-slate-800 flex items-center gap-3"><i class="fa-solid fa-boxes-stacked text-brand-500"></i> Gestion des Stocks</h2>
+                </div>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <div class="bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 font-bold text-xs md:text-sm">Val. Stock: <span id="stock-total-value" class="text-brand-600 font-black">0 F</span></div>
+                    <button onclick="openProductModal()" class="bg-brand-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-brand-700 transition flex items-center gap-2 text-xs md:text-sm active:scale-95"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nouvel Article</span></button>
+                </div>
+            </header>
+            <div class="p-4 md:p-8 flex-1 overflow-y-auto">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-sm min-w-[700px]">
+                        <thead class="bg-slate-800 text-white font-bold uppercase text-[10px] md:text-xs tracking-wider">
+                            <tr><th class="p-3 md:p-4">Réf</th><th class="p-3 md:p-4">Désignation</th><th class="p-3 md:p-4">Catégorie</th><th class="p-3 md:p-4 text-right">Achat</th><th class="p-3 md:p-4 text-right">Vente</th><th class="p-3 md:p-4 text-center">Stock</th><th class="p-3 md:p-4 text-center">Actions</th></tr>
+                        </thead>
+                        <tbody id="stock-table-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VUE 3 : CLIENTS -->
+        <div id="view-customers" class="hidden flex-1 h-full w-full bg-slate-50 flex flex-col relative">
+            <header class="bg-white px-4 md:px-8 py-4 md:py-5 border-b border-slate-200 flex flex-col md:flex-row justify-between md:items-center shadow-sm z-10 gap-3">
+                <h2 class="text-xl md:text-2xl font-black text-slate-800 flex items-center gap-3"><i class="fa-solid fa-users text-brand-500"></i> Clients & Dettes</h2>
+                <button onclick="openCustomerModal()" class="bg-brand-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-brand-700 transition flex items-center gap-2 text-sm active:scale-95"><i class="fa-solid fa-user-plus"></i> Nouveau Client</button>
+            </header>
+            <div class="p-4 md:p-8 flex-1 overflow-y-auto">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-sm min-w-[600px]">
+                        <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px] md:text-xs">
+                            <tr><th class="p-3 md:p-4">Client</th><th class="p-3 md:p-4">Contact</th><th class="p-3 md:p-4 text-right">Total Acheté</th><th class="p-3 md:p-4 text-right text-rose-600">Dette Actuelle</th><th class="p-3 md:p-4 text-center">Actions</th></tr>
+                        </thead>
+                        <tbody id="customers-table-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VUE 4 : DÉPENSES -->
+        <div id="view-expenses" class="hidden flex-1 h-full w-full bg-slate-50 flex flex-col relative">
+            <header class="bg-white px-4 md:px-8 py-4 md:py-5 border-b border-slate-200 flex flex-col md:flex-row justify-between md:items-center shadow-sm z-10 gap-3">
+                <h2 class="text-xl md:text-2xl font-black text-slate-800 flex items-center gap-3"><i class="fa-solid fa-file-invoice-dollar text-action-500"></i> Dépenses & Paie</h2>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <input type="date" id="exp-start" class="px-2 py-1.5 border border-slate-300 rounded-lg font-bold text-xs outline-none focus:border-action-500">
+                    <span class="text-slate-400 font-bold">à</span>
+                    <input type="date" id="exp-end" class="px-2 py-1.5 border border-slate-300 rounded-lg font-bold text-xs outline-none focus:border-action-500">
+                    <button onclick="exportCSV('expenses')" class="bg-slate-800 text-white px-4 py-2 rounded-lg font-bold hover:bg-slate-700 transition text-xs active:scale-95"><i class="fa-solid fa-file-csv"></i> Export</button>
+                    <button onclick="openExpenseModal()" class="bg-rose-500 text-white px-4 py-2 rounded-lg font-bold hover:bg-rose-600 transition flex items-center gap-2 text-sm active:scale-95"><i class="fa-solid fa-plus"></i> Nouvelle Dépense</button>
+                </div>
+            </header>
+            <div class="p-4 md:p-8 flex-1 overflow-y-auto flex flex-col gap-6">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-blue-500"><span class="text-slate-500 font-bold uppercase text-[10px] block mb-1">Achats Stock</span><span id="exp-stock" class="text-lg font-black">0 F</span></div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-amber-500"><span class="text-slate-500 font-bold uppercase text-[10px] block mb-1">Salaires</span><span id="exp-salary" class="text-lg font-black">0 F</span></div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-purple-500"><span class="text-slate-500 font-bold uppercase text-[10px] block mb-1">Factures</span><span id="exp-bills" class="text-lg font-black">0 F</span></div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-rose-500"><span class="text-slate-500 font-bold uppercase text-[10px] block mb-1">Total Dépenses</span><span id="exp-total" class="text-lg font-black text-rose-600">0 F</span></div>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm flex-1 flex flex-col overflow-hidden">
+                    <div class="p-4 border-b bg-slate-50 font-bold text-sm uppercase text-slate-700">Historique des décaissements</div>
+                    <div class="flex-1 overflow-auto">
+                        <table class="w-full text-left text-sm min-w-[600px]">
+                            <thead class="bg-slate-100 text-slate-500 font-bold text-[10px] uppercase sticky top-0"><tr><th class="p-3">Date</th><th class="p-3">Type</th><th class="p-3">Motif / Bénéficiaire</th><th class="p-3 text-right">Montant</th><th class="p-3 text-center">Action</th></tr></thead>
+                            <tbody id="expenses-table-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VUE 5 : RAPPORTS (DASHBOARD) -->
+        <div id="view-dashboard" class="hidden flex-1 h-full w-full bg-slate-50 flex flex-col relative">
+            <header class="bg-white px-4 md:px-8 py-4 md:py-5 border-b border-slate-200 flex flex-col lg:flex-row justify-between md:items-center shadow-sm z-10 gap-3">
+                <h2 class="text-xl md:text-2xl font-black text-slate-800 flex items-center gap-3"><i class="fa-solid fa-chart-pie text-brand-500"></i> Tableau de bord</h2>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <input type="date" id="rep-start" class="px-2 py-1.5 border border-slate-300 rounded-lg font-bold text-xs outline-none focus:border-brand-500">
+                    <span class="text-slate-400 font-bold">à</span>
+                    <input type="date" id="rep-end" class="px-2 py-1.5 border border-slate-300 rounded-lg font-bold text-xs outline-none focus:border-brand-500">
+                    <div class="flex gap-2">
+                        <button onclick="exportCSV('sales')" class="bg-slate-800 text-white px-3 py-2 rounded-lg font-bold text-xs hover:bg-slate-700 active:scale-95 transition"><i class="fa-solid fa-file-csv"></i> CSV</button>
+                        <button onclick="printReportPDF()" class="bg-blue-600 text-white px-3 py-2 rounded-lg font-bold text-xs hover:bg-blue-700 active:scale-95 transition"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        <button onclick="generateZReport()" class="bg-brand-600 text-white px-3 py-2 rounded-lg font-bold text-xs hover:bg-brand-700 active:scale-95 transition"><i class="fa-solid fa-print"></i> Clôture Z</button>
+                    </div>
+                </div>
+            </header>
+            
+            <div id="dashboard-content" class="p-4 md:p-8 flex-1 overflow-y-auto flex flex-col gap-4 md:gap-6 print-area bg-slate-50">
+                <div class="hidden print-report-header mb-4 text-center">
+                    <h2 class="text-2xl font-black uppercase border-b-2 border-black pb-2 mb-2" id="pdf-report-title">RAPPORT D'ACTIVITÉ</h2>
+                    <p class="font-bold">Période du <span id="pdf-date-start"></span> au <span id="pdf-date-end"></span></p>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
+                    <div class="bg-white p-4 rounded-xl border shadow-sm border-l-4 border-l-brand-500"><span class="text-slate-500 font-bold uppercase text-[9px] block mb-1">Chiffre d'Affaires</span><span id="rep-ca" class="text-xl md:text-3xl font-black">0 F</span></div>
+                    <div class="bg-white p-4 rounded-xl border shadow-sm border-l-4 border-l-orange-500"><span class="text-slate-500 font-bold uppercase text-[9px] block mb-1">Coût d'Achat (Ventes)</span><span id="rep-cost" class="text-xl md:text-3xl font-black">0 F</span></div>
+                    <div class="bg-white p-4 rounded-xl border shadow-sm border-l-4 border-l-rose-500"><span class="text-slate-500 font-bold uppercase text-[9px] block mb-1">Dépenses & Frais</span><span id="rep-exp" class="text-xl md:text-3xl font-black text-rose-600">0 F</span></div>
+                    <div class="bg-white p-4 rounded-xl border shadow-sm border-l-4 border-l-money-500 relative overflow-hidden">
+                        <i class="fa-solid fa-sack-dollar absolute -right-4 -bottom-4 text-6xl text-slate-100 no-print"></i>
+                        <span class="text-slate-500 font-bold uppercase text-[9px] block mb-1">Bénéfice Net</span><span id="rep-net" class="text-xl md:text-3xl font-black text-money-600">0 F</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                    <div class="bg-white rounded-xl border shadow-sm flex flex-col overflow-hidden col-span-1">
+                        <div class="p-3 border-b bg-slate-50 font-bold text-xs uppercase"><i class="fa-solid fa-trophy text-action-500 mr-2"></i> Produits les plus vendus</div>
+                        <ul id="top-products-list" class="divide-y divide-slate-100 text-xs overflow-y-auto flex-1 p-2"></ul>
+                    </div>
+
+                    <div class="bg-white rounded-xl border shadow-sm flex flex-col overflow-hidden col-span-1 md:col-span-2">
+                        <div class="p-3 border-b bg-slate-50 flex justify-between items-center no-print">
+                            <h3 class="font-bold text-xs uppercase text-slate-700">Registre des Ventes</h3>
+                            <div class="flex gap-2">
+                                <input type="text" id="search-ticket-input" placeholder="Ticket TK-..." class="px-2 py-1 border rounded text-[10px] uppercase w-32 outline-none focus:border-brand-500 transition" onkeypress="if(event.key==='Enter') searchTicket()">
+                                <button onclick="searchTicket()" class="bg-brand-100 text-brand-700 px-2 py-1 rounded text-[10px] font-bold active:scale-95"><i class="fa-solid fa-magnifying-glass"></i></button>
+                            </div>
+                        </div>
+                        <div class="flex-1 overflow-auto">
+                            <table class="w-full text-left text-sm min-w-[500px]">
+                                <thead class="bg-slate-100 text-slate-500 uppercase font-bold text-[10px] sticky top-0"><tr><th class="p-2">Date/TK</th><th class="p-2">Client</th><th class="p-2">Moyen</th><th class="p-2 text-right">Montant</th><th class="p-2 text-center no-print">Action</th></tr></thead>
+                                <tbody id="sales-history-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VUE 6 : ADMIN & PARAMÈTRES -->
+        <div id="view-settings" class="hidden flex-1 h-full w-full bg-slate-50 flex flex-col relative">
+            <header class="bg-white px-4 md:px-8 py-4 md:py-5 border-b border-slate-200 shadow-sm z-10"><h2 class="text-xl md:text-2xl font-black text-slate-800 flex items-center gap-3"><i class="fa-solid fa-gear text-brand-500"></i> Paramètres Généraux</h2></header>
+            <div class="p-4 md:p-8 flex-1 overflow-y-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
+                    
+                    <div class="bg-white p-5 rounded-xl border shadow-sm relative overflow-hidden">
+                        <div id="lock-overlay" class="absolute top-4 right-4 hidden z-10 cursor-default" ondblclick="masterUnlock()">
+                            <span class="bg-rose-100 text-rose-700 px-2 py-1 rounded text-[10px] font-black uppercase flex items-center gap-1 border border-rose-200 shadow-sm select-none"><i class="fa-solid fa-lock"></i> Licence Scellée</span>
+                        </div>
+                        <h3 class="font-black text-sm uppercase mb-4 border-b pb-2 text-slate-700"><i class="fa-solid fa-building text-slate-400 mr-2"></i> Identité du Commerce</h3>
+                        <div class="space-y-4 text-xs font-bold text-slate-600">
+                            <div class="mb-4 flex items-center gap-4">
+                                <div class="w-16 h-16 bg-slate-50 border-2 border-dashed border-slate-300 rounded-lg flex items-center justify-center overflow-hidden">
+                                    <img id="admin-logo-preview" src="" class="w-full h-full object-cover hidden">
+                                    <i class="fa-solid fa-image text-slate-300 text-xl" id="admin-logo-icon"></i>
+                                </div>
+                                <input type="file" id="admin-logo-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                                <button onclick="document.getElementById('admin-logo-input').click()" class="bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg text-slate-700 uppercase transition active:scale-95">Changer Logo</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="block mb-1">Nom du commerce</label><input type="text" id="set-store-name" class="w-full p-2 border rounded focus:border-brand-500 outline-none transition disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"></div>
+                                <div><label class="block mb-1">Devise (ex: F, FCFA, €)</label><input type="text" id="set-store-currency" class="w-full p-2 border rounded focus:border-brand-500 text-center outline-none transition"></div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="block mb-1">Téléphone</label><input type="text" id="set-store-phone" class="w-full p-2 border rounded focus:border-brand-500 outline-none transition"></div>
+                                <div><label class="block mb-1">NIF / RCCM</label><input type="text" id="set-store-legal" class="w-full p-2 border rounded focus:border-brand-500 outline-none transition"></div>
+                            </div>
+                            <div><label class="block mb-1">Adresse physique</label><input type="text" id="set-store-address" class="w-full p-2 border rounded focus:border-brand-500 outline-none transition"></div>
+                            <div><label class="block mb-1">Message pied de ticket</label><input type="text" id="set-store-return" class="w-full p-2 border rounded focus:border-brand-500 outline-none transition"></div>
+                            <button onclick="saveSettings()" class="bg-brand-600 text-white px-4 py-3 rounded-lg w-full mt-2 hover:bg-brand-700 uppercase tracking-widest transition active:scale-95">Enregistrer Paramètres</button>
+                            
+                            <button id="btn-lock-license" onclick="lockLicence()" class="bg-dark-900 text-brand-400 border border-brand-500/30 px-4 py-3 rounded-lg w-full mt-3 hover:bg-black uppercase tracking-widest transition active:scale-95 text-[10px] font-black flex items-center justify-center gap-2"><i class="fa-solid fa-key"></i> Sceller la Licence (Définitif)</button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-6">
+                        <div class="bg-white p-5 rounded-xl border shadow-sm">
+                            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                                <h3 class="font-black text-sm uppercase text-slate-700"><i class="fa-solid fa-user-shield text-slate-400 mr-2"></i> Accès (RH)</h3>
+                                <button onclick="openUserModal()" class="text-brand-600 font-bold text-[10px] uppercase bg-brand-50 px-2 py-1 rounded transition active:scale-95 hover:bg-brand-100">+ Ajouter</button>
+                            </div>
+                            <ul id="settings-users-list" class="divide-y divide-slate-100 text-xs"></ul>
+                        </div>
+                        
+                        <div class="bg-white p-5 rounded-xl border shadow-sm">
+                            <h3 class="font-black text-sm uppercase mb-4 border-b pb-2 text-slate-700"><i class="fa-solid fa-tags text-slate-400 mr-2"></i> Données de Vente</h3>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-2 uppercase">Catégories</label>
+                            <div class="flex gap-2 mb-3"><input type="text" id="new-category-name" class="flex-1 p-2 border rounded-lg text-xs uppercase font-bold outline-none focus:border-brand-500 transition" placeholder="Nouvelle catégorie" onkeypress="if(event.key==='Enter') addCategory()"><button onclick="addCategory()" class="bg-slate-800 text-white px-3 rounded-lg text-xs font-bold transition active:scale-95 hover:bg-slate-700">Ajouter</button></div>
+                            <div id="settings-categories-list" class="flex flex-wrap gap-2 mb-4"></div>
+
+                            <label class="block text-[10px] font-bold text-slate-500 mb-2 uppercase mt-4">Codes Promo</label>
+                            <div class="flex gap-2 mb-3"><input type="text" id="new-promo-code" class="flex-1 p-2 border rounded-lg text-xs uppercase font-bold outline-none focus:border-brand-500 transition" placeholder="CODE"><input type="number" id="new-promo-discount" class="w-16 p-2 border rounded-lg text-xs text-center outline-none focus:border-brand-500 transition" placeholder="%"><input type="number" id="new-promo-limit" class="w-16 p-2 border rounded-lg text-xs text-center outline-none focus:border-brand-500 transition" placeholder="Max"><button onclick="addPromo()" class="bg-slate-800 text-white px-3 rounded-lg text-xs font-bold transition active:scale-95 hover:bg-slate-700">Créer</button></div>
+                            <ul id="settings-promos-list" class="divide-y divide-slate-100 text-xs"></ul>
+                        </div>
+
+                        <div class="bg-dark-900 p-5 rounded-xl shadow-lg text-white">
+                            <h3 class="font-black text-sm uppercase mb-4 border-b border-dark-700 pb-2"><i class="fa-solid fa-database text-brand-400 mr-2"></i> Sauvegarde & Données</h3>
+                            <div class="flex flex-wrap gap-2 text-xs font-bold mb-4">
+                                <button onclick="exportJSON()" class="flex-1 bg-dark-700 py-2.5 rounded-lg hover:bg-dark-600 transition active:scale-95"><i class="fa-solid fa-download mb-1 block"></i> Sauvegarde</button>
+                                <label class="flex-1 bg-dark-700 py-2.5 rounded-lg hover:bg-dark-600 text-center cursor-pointer transition active:scale-95"><i class="fa-solid fa-upload mb-1 block"></i> Restaurer<input type="file" accept=".json" class="hidden" onchange="importJSON(event)"></label>
+                                <button onclick="factoryReset()" class="flex-1 bg-rose-600/20 text-rose-400 py-2.5 rounded-lg hover:bg-rose-600 hover:text-white transition active:scale-95"><i class="fa-solid fa-triangle-exclamation mb-1 block"></i> Formater</button>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-dark-700 text-center">
+                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Licence Officielle</p>
+                                <p class="text-sm font-black text-brand-400">SYLLA POS Ultimate V4.2</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================= MODALES COMMUNES ================= -->
+    
+    <!-- MODALE ARTICLE -->
+    <div id="product-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeProductModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg transform scale-95 transition-transform duration-300" id="product-modal-content">
+            <div class="bg-slate-800 px-6 py-4 flex justify-between items-center text-white rounded-t-2xl"><h3 class="font-black uppercase tracking-wider" id="product-modal-title">Article</h3><button onclick="closeProductModal()"><i class="fa-solid fa-xmark text-xl hover:text-rose-400 transition"></i></button></div>
+            <div class="p-6 flex flex-col gap-4 text-xs font-bold text-slate-700 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="prod-id">
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <div class="w-24 h-24 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 flex flex-col items-center justify-center cursor-pointer mx-auto sm:mx-0 overflow-hidden hover:bg-slate-100 transition" onclick="document.getElementById('prod-img').click()">
+                        <img id="prod-img-preview" class="w-full h-full object-cover hidden">
+                        <i class="fa-solid fa-camera text-slate-400 text-2xl mb-1" id="prod-img-icon"></i>
+                        <input type="file" id="prod-img" accept="image/*" class="hidden" onchange="handleProductImage(event)">
+                    </div>
+                    <div class="flex-1 space-y-3">
+                        <div><label class="block mb-1 text-slate-500">Référence</label><div class="flex gap-2"><input type="text" id="prod-ref" class="w-full p-2.5 border rounded-lg uppercase font-mono outline-none focus:border-brand-500 transition"><button onclick="startCameraScanner('product')" class="bg-slate-800 text-white px-4 rounded-lg transition active:scale-95"><i class="fa-solid fa-barcode"></i></button></div></div>
+                        <div><label class="block mb-1 text-slate-500">Catégorie</label><select id="prod-cat" class="w-full p-2.5 border rounded-lg cursor-pointer outline-none focus:border-brand-500 transition"></select></div>
+                    </div>
+                </div>
+                <div><label class="block mb-1 text-slate-500">Désignation *</label><input type="text" id="prod-name" class="w-full p-3 border rounded-lg text-sm outline-none focus:border-brand-500 transition"></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block mb-1 text-slate-500">Prix d'Achat</label><input type="number" id="prod-buy" class="w-full p-3 border rounded-lg outline-none focus:border-brand-500 transition"></div>
+                    <div><label class="block mb-1 text-brand-600">Prix de Vente *</label><input type="number" id="prod-price" class="w-full p-3 border-2 border-brand-400 bg-brand-50 rounded-lg text-brand-900 font-black outline-none focus:border-brand-600 transition"></div>
+                </div>
+                <div class="bg-slate-50 p-4 rounded-xl border mt-1 transition-all" id="prod-stock-container">
+                    <label class="flex items-center gap-2 cursor-pointer mb-3"><input type="checkbox" id="prod-mstock" checked onchange="toggleStockFields()" class="w-4 h-4 text-brand-600"> Suivre le stock</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label class="block text-[10px] uppercase mb-1">Quantité en stock</label><input type="number" id="prod-stock" class="w-full p-2.5 border rounded-lg text-center font-black outline-none focus:border-brand-500 transition"></div>
+                        <div><label class="block text-[10px] uppercase mb-1 text-action-600">Alerte (Seuil)</label><input type="number" id="prod-alert" class="w-full p-2.5 border border-action-200 bg-action-50 text-action-700 rounded-lg text-center font-black outline-none focus:border-action-500 transition" value="5"></div>
+                    </div>
+                </div>
+                <button onclick="saveProduct()" class="w-full bg-brand-600 text-white py-3.5 rounded-lg mt-2 uppercase font-black hover:bg-brand-700 transition active:scale-95 shadow-md">Enregistrer l'article</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE CLIENT -->
+    <div id="customer-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeCustomerModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm transform scale-95 transition-transform duration-300" id="customer-modal-content">
+            <div class="bg-brand-600 px-5 py-4 flex justify-between items-center text-white rounded-t-2xl"><h3 class="font-black uppercase tracking-wider" id="customer-modal-title">Client</h3><button onclick="closeCustomerModal()"><i class="fa-solid fa-xmark text-lg hover:text-rose-300 transition"></i></button></div>
+            <div class="p-5 space-y-4 text-xs font-bold text-slate-700">
+                <input type="hidden" id="cust-id">
+                <div id="cust-info-section">
+                    <div class="mb-3"><label class="block mb-1">Nom Complet *</label><input type="text" id="cust-name" class="w-full p-3 border rounded-lg uppercase outline-none focus:border-brand-500 transition"></div>
+                    <div class="mb-3"><label class="block mb-1">Téléphone</label><input type="text" id="cust-phone" class="w-full p-3 border rounded-lg outline-none focus:border-brand-500 transition"></div>
+                    <div class="mb-3"><label class="block mb-1">Adresse</label><input type="text" id="cust-address" class="w-full p-3 border rounded-lg outline-none focus:border-brand-500 transition"></div>
+                    <button onclick="saveCustomer()" class="w-full bg-slate-800 text-white py-3 rounded-lg uppercase font-black hover:bg-slate-700 transition active:scale-95 shadow-md">Enregistrer Infos</button>
+                </div>
+                <div id="cust-debt-section" class="hidden border-t border-slate-200 pt-4 mt-4">
+                    <div class="bg-rose-50 p-3 rounded-lg border border-rose-200 text-center mb-3">
+                        <p class="text-[10px] text-rose-500 uppercase">Dette Actuelle</p>
+                        <p class="text-2xl font-black text-rose-600" id="cust-debt-amount">0 F</p>
+                    </div>
+                    <label class="block mb-1">Remboursement partiel ou total :</label>
+                    <input type="number" id="cust-pay-amount" class="w-full p-3 border-2 border-emerald-300 rounded-lg text-center font-black text-emerald-700 mb-2 outline-none focus:border-emerald-500 transition" placeholder="Montant">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="payDebt('especes')" class="bg-slate-100 py-2 rounded border hover:bg-slate-200 transition active:scale-95 text-slate-700"><i class="fa-solid fa-money-bill-wave text-money-500"></i> Espèces</button>
+                        <button onclick="payDebt('mobile')" class="bg-slate-100 py-2 rounded border hover:bg-slate-200 transition active:scale-95 text-slate-700"><i class="fa-solid fa-mobile-screen text-action-500"></i> Mobile/CB</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE PROVIDER MOBILE MONEY -->
+    <div id="mobile-provider-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[110] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeMobileModal()">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm transform scale-95 transition-transform duration-300" id="mobile-provider-content">
+            <h3 class="text-lg font-black text-slate-800 mb-5 text-center uppercase"><i class="fa-solid fa-mobile-screen text-action-500 mr-2"></i>Paiement Mobile</h3>
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <button onclick="confirmPayment('Wave')" class="bg-[#1E3A8A] hover:bg-blue-800 text-white font-bold py-4 rounded-xl flex flex-col items-center gap-1 transition active:scale-95 shadow-md"><i class="fa-solid fa-water text-xl"></i> <span class="text-[10px] uppercase">Wave</span></button>
+                <button onclick="confirmPayment('Orange Money')" class="bg-[#FF7900] hover:bg-orange-600 text-white font-bold py-4 rounded-xl flex flex-col items-center gap-1 transition active:scale-95 shadow-md"><i class="fa-solid fa-square-full text-xl"></i> <span class="text-[10px] uppercase">Orange M.</span></button>
+                <button onclick="confirmPayment('MTN Money')" class="bg-[#FFCC00] hover:bg-yellow-500 text-slate-900 font-bold py-4 rounded-xl flex flex-col items-center gap-1 transition active:scale-95 shadow-md"><i class="fa-solid fa-circle text-xl"></i> <span class="text-[10px] uppercase">MTN MoMo</span></button>
+                <button onclick="confirmPayment('Moov Money')" class="bg-[#005C9E] hover:bg-blue-700 text-white font-bold py-4 rounded-xl flex flex-col items-center gap-1 transition active:scale-95 shadow-md"><i class="fa-solid fa-globe text-xl"></i> <span class="text-[10px] uppercase">Moov</span></button>
+                <button onclick="confirmPayment('Carte Bancaire')" class="col-span-2 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition active:scale-95 shadow-md"><i class="fa-solid fa-credit-card"></i> Autre / Carte Bancaire</button>
+            </div>
+            <button onclick="closeMobileModal()" class="w-full bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold py-3 rounded-xl uppercase text-xs transition active:scale-95">Annuler</button>
+        </div>
+    </div>
+
+    <!-- MODALE ESPÈCES -->
+    <div id="cash-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[110] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeCash()">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm transform scale-95 transition-transform duration-300" id="cash-modal-content">
+            <h3 class="text-xl font-black text-slate-800 mb-4 text-center uppercase"><i class="fa-solid fa-money-bill-wave text-money-500 mr-2"></i>Espèces</h3>
+            <div class="bg-slate-50 p-4 rounded-xl mb-4 text-center border border-slate-200"><span class="block text-slate-500 text-[10px] font-bold mb-1">MONTANT À PAYER</span><span id="cash-modal-total" class="text-3xl font-black text-brand-600">0 F</span></div>
+            <input type="number" id="cash-given" oninput="calcChange()" onkeypress="if(event.key === 'Enter') validCash()" class="w-full text-center text-3xl font-black p-3 border-2 border-slate-300 rounded-xl focus:border-money-500 outline-none mb-3 text-slate-800 transition" placeholder="Reçu">
+            <div class="grid grid-cols-4 gap-2 mb-4">
+                <button onclick="addC(1000)" class="bg-slate-100 font-bold py-2 rounded-lg text-[10px] border border-slate-200 hover:bg-slate-200 transition active:scale-95">+1K</button>
+                <button onclick="addC(2000)" class="bg-slate-100 font-bold py-2 rounded-lg text-[10px] border border-slate-200 hover:bg-slate-200 transition active:scale-95">+2K</button>
+                <button onclick="addC(5000)" class="bg-slate-100 font-bold py-2 rounded-lg text-[10px] border border-slate-200 hover:bg-slate-200 transition active:scale-95">+5K</button>
+                <button onclick="addC(10000)" class="bg-slate-100 font-bold py-2 rounded-lg text-[10px] border border-slate-200 hover:bg-slate-200 transition active:scale-95">+10K</button>
+            </div>
+            <div class="flex justify-between items-center mb-6 py-2 border-t border-b border-slate-100"><span class="font-bold text-slate-500 text-xs">MONNAIE</span><span id="cash-change" class="text-xl font-black text-slate-300">0 F</span></div>
+            <div class="flex gap-2">
+                <button onclick="closeCash()" class="w-1/3 bg-slate-200 text-slate-700 font-bold py-3 rounded-xl uppercase text-[10px] hover:bg-slate-300 transition active:scale-95">Annuler</button>
+                <button id="btn-val-cash" onclick="validCash()" class="flex-1 bg-money-500 hover:bg-money-600 text-white font-black py-3 rounded-xl uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed transition active:scale-95 shadow-md" disabled>Valider</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE TICKET / IMPRESSION (RECETTES ET RAPPORTS) -->
+    <div id="modal-overlay" class="fixed inset-0 bg-dark-900/90 hidden z-[120] flex items-center justify-center backdrop-blur-sm p-4 overflow-y-auto py-10 transition-opacity duration-300" onclick="if(event.target===this) closeReceiptModal()">
+        <div class="flex flex-col items-center transform scale-95 transition-transform duration-300 w-full max-w-sm" id="modal-content">
+            <div class="bg-brand-600 text-white w-full p-4 rounded-t-2xl text-center no-print shadow-lg"><i class="fa-solid fa-circle-check text-3xl mb-1"></i><h3 class="font-black uppercase tracking-wider text-sm mt-1">Opération Validée</h3></div>
+            
+            <div id="print-area" class="receipt-paper w-full p-6 text-black font-mono text-[12px] leading-tight flex flex-col relative z-0 print-area print-receipt">
+                <div class="text-center mb-4">
+                    <img id="receipt-logo" src="" class="w-14 h-14 mx-auto mb-2 object-contain grayscale hidden">
+                    <h2 class="text-xl font-black uppercase mb-1" id="r-store">Nom</h2>
+                    <p id="r-addr">Adresse</p><p id="r-tel">Tel</p><p id="r-leg" class="text-[10px]">NIF</p>
+                </div>
+                
+                <div id="r-type-title" class="text-center font-black text-base uppercase mb-3 border-y border-dashed border-black py-1.5 hidden">RAPPORT Z</div>
+
+                <div class="flex justify-between my-1"><span><span id="r-date"></span></span><span><span id="r-time"></span></span></div>
+                <div class="flex justify-between my-1"><span>Op: <span id="r-cashier" class="font-bold"></span></span><span id="r-id" class="font-bold"></span></div>
+                <div class="flex justify-between my-1 hidden" id="r-customer-row"><span>Client: <span id="r-customer" class="font-bold"></span></span></div>
+                
+                <!-- Ticket Vente -->
+                <div id="r-cart-section">
+                    <div class="border-t border-dashed border-black w-full mt-3 mb-2"></div>
+                    <div class="flex justify-between font-bold mb-1"><span class="w-2/3">Désignation</span><span class="w-1/3 text-right">Montant</span></div>
+                    <div class="border-b border-black w-full mb-2"></div>
+                    <div id="r-items" class="flex flex-col gap-1.5 mb-3"></div>
+                    
+                    <div class="border-t border-dashed border-black w-full mt-3 mb-2"></div>
+                    <div class="flex justify-between text-base font-black my-1"><span>TOTAL</span><span id="r-total"></span></div>
+                    <div id="r-promo-row" class="flex justify-between my-1 hidden"><span>Promo (<span id="r-promo-code"></span>)</span><span id="r-promo-amt"></span></div>
+                    <div class="flex justify-between my-1 mt-3"><span>Payé (<span id="r-method"></span>)</span><span id="r-given"></span></div>
+                    <div class="flex justify-between my-1"><span>Reste/Rendu</span><span id="r-change" class="font-bold"></span></div>
+                </div>
+
+                <!-- Rapport Z -->
+                <div id="r-z-section" class="hidden flex-col gap-1.5 mt-3">
+                    <div class="flex justify-between font-bold text-sm mb-1"><span>Chiffre d'Affaires</span><span id="rz-ca">0 F</span></div>
+                    <div class="flex justify-between"><span>- Espèces</span><span id="rz-cash">0 F</span></div>
+                    <div class="flex justify-between"><span>- Mobile Money</span><span id="rz-mob">0 F</span></div>
+                    <div class="flex justify-between"><span>- Carte Bancaire</span><span id="rz-card">0 F</span></div>
+                    <div class="border-t border-dashed border-black my-2"></div>
+                    <div class="flex justify-between text-rose-600 font-bold"><span>Total Dépenses</span><span id="rz-exp">0 F</span></div>
+                    <div class="border-t border-black my-2"></div>
+                    <div class="flex justify-between font-black text-sm"><span>Bénéfice Net</span><span id="rz-net">0 F</span></div>
+                    <div class="flex justify-between text-[10px] mt-2 text-gray-500"><span>Tickets émis</span><span id="rz-count">0</span></div>
+                </div>
+
+                <div class="border-t border-dashed border-black w-full mt-4 mb-2"></div>
+                <div class="text-center"><p class="font-bold">MERCI DE VOTRE VISITE</p><p class="text-[9px] mt-1 text-gray-600" id="r-return"></p></div>
+            </div>
+            
+            <div class="receipt-edge w-full bg-dark-900 z-10"></div>
+            
+            <div class="flex gap-3 w-full mt-4 no-print">
+                <button onclick="closeReceiptModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3.5 rounded-xl transition active:scale-95 uppercase text-xs shadow-sm">Fermer</button>
+                <button onclick="safePrint()" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3.5 rounded-xl transition active:scale-95 uppercase text-xs shadow-md"><i class="fa-solid fa-print mr-2"></i>Imprimer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE TICKETS SUSPENDUS -->
+    <div id="suspended-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[110] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeSuspended()">
+        <div class="bg-white rounded-2xl shadow-2xl p-5 w-full max-w-sm transform scale-95 transition-transform duration-300 flex flex-col max-h-[80vh]" id="suspended-content">
+            <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-2"><h3 class="font-black uppercase text-sm"><i class="fa-solid fa-pause text-action-500 mr-2"></i>En attente</h3><button onclick="closeSuspended()"><i class="fa-solid fa-xmark hover:text-rose-400 transition"></i></button></div>
+            <div id="suspended-list" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-1 custom-scrollbar"></div>
+        </div>
+    </div>
+
+    <!-- MODALE DEPENSE -->
+    <div id="expense-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeExpenseModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm transform scale-95 transition-transform duration-300" id="expense-modal-content">
+            <div class="bg-rose-600 px-5 py-4 flex justify-between items-center text-white rounded-t-2xl"><h3 class="font-black uppercase tracking-wider" id="expense-modal-title">Décaissement</h3><button onclick="closeExpenseModal()"><i class="fa-solid fa-xmark hover:text-rose-200 transition"></i></button></div>
+            <div class="p-5 space-y-4 text-xs font-bold text-slate-700">
+                <input type="hidden" id="exp-id">
+                <div><label class="block mb-1">Catégorie *</label><select id="exp-type" class="w-full p-3 border rounded-lg outline-none focus:border-rose-500 transition"><option>Achat Stock</option><option>Salaire</option><option>Facture</option><option>Autre</option></select></div>
+                <div><label class="block mb-1">Motif *</label><input type="text" id="exp-desc" class="w-full p-3 border rounded-lg focus:border-rose-500 outline-none transition"></div>
+                <div><label class="block mb-1 text-rose-600">Montant *</label><input type="number" id="exp-amount" class="w-full p-3 border-2 border-rose-300 bg-rose-50 rounded-lg focus:border-rose-600 outline-none text-rose-900 text-xl font-black text-center transition"></div>
+                <button onclick="saveExpense()" class="w-full bg-rose-600 text-white py-3.5 rounded-lg mt-2 uppercase font-black hover:bg-rose-700 transition active:scale-95 shadow-md">Valider</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE USER -->
+    <div id="user-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeUserModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm transform scale-95 transition-transform duration-300" id="user-modal-content">
+            <div class="bg-slate-800 px-5 py-4 flex justify-between items-center text-white rounded-t-2xl"><h3 class="font-black uppercase tracking-wider" id="user-modal-title">Utilisateur</h3><button onclick="closeUserModal()"><i class="fa-solid fa-xmark hover:text-rose-400 transition"></i></button></div>
+            <div class="p-5 space-y-4 text-xs font-bold text-slate-700">
+                <input type="hidden" id="usr-id">
+                <div id="usr-lock-warning" class="hidden bg-rose-50 text-rose-600 p-2 rounded text-[10px] text-center mb-2"><i class="fa-solid fa-lock"></i> Compte Administrateur Verrouillé par la Licence</div>
+                <div><label class="block mb-1">Identifiant *</label><input type="text" id="usr-username" class="w-full p-3 border rounded-lg lowercase outline-none focus:border-brand-500 transition disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"></div>
+                <div><label class="block mb-1">Nom Complet</label><input type="text" id="usr-fullname" class="w-full p-3 border rounded-lg outline-none focus:border-brand-500 transition disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"></div>
+                <div><label class="block mb-1">Rôle *</label><select id="usr-role" class="w-full p-3 border rounded-lg outline-none focus:border-brand-500 transition disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"><option value="caissier">Caissier</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div>
+                <div><label class="block mb-1">Mot de passe *</label><input type="password" id="usr-password" class="w-full p-3 border rounded-lg outline-none focus:border-brand-500 transition"></div>
+                <button onclick="saveUser()" class="w-full bg-brand-600 text-white py-3.5 rounded-lg mt-2 uppercase font-black hover:bg-brand-700 transition active:scale-95 shadow-md">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE CAMERA -->
+    <div id="scanner-modal" class="fixed inset-0 bg-black/90 hidden z-[150] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300">
+        <div class="bg-white rounded-2xl p-4 w-full max-w-md transform scale-95 transition-transform duration-300" id="scanner-modal-content">
+            <div class="flex justify-between items-center mb-4"><h3 class="font-black uppercase"><i class="fa-solid fa-camera text-brand-500 mr-2"></i>Scanner un code</h3><button onclick="stopCameraScanner()"><i class="fa-solid fa-xmark text-lg hover:text-rose-500 transition"></i></button></div>
+            <div id="qr-reader" class="w-full min-h-[250px] mb-4 bg-slate-900 rounded-lg overflow-hidden flex items-center justify-center text-slate-400 text-sm font-bold">Activation de la caméra...</div>
+            <button onclick="stopCameraScanner()" class="w-full bg-slate-200 py-3 rounded-xl font-bold hover:bg-slate-300 transition active:scale-95">Annuler / Fermer</button>
+        </div>
+    </div>
+
+    <!-- MODALE RECHERCHE TICKET -->
+    <div id="ticket-view-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[80] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeTicketView()">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm transform scale-95 transition-transform duration-300" id="ticket-view-content">
+            <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-2"><h3 class="font-black uppercase text-sm"><i class="fa-solid fa-receipt text-brand-500 mr-2"></i>Détails du ticket</h3><button onclick="closeTicketView()"><i class="fa-solid fa-xmark hover:text-rose-500 transition"></i></button></div>
+            <div id="ticket-view-body" class="text-xs font-mono text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4 max-h-72 overflow-y-auto"></div>
+            <button onclick="closeTicketView()" class="w-full bg-slate-800 text-white font-bold py-3 rounded-xl uppercase text-xs hover:bg-slate-700 transition active:scale-95">Fermer</button>
+        </div>
+    </div>
+
+    <!-- MOTEUR JAVASCRIPT GLOBAL (Corrigé & Optimisé) -->
+    <script>
+        // --- CUSTOM ALERTS ---
+        window.alert = function(msg) {
+            const t = document.createElement('div');
+            t.className = 'fixed top-10 right-4 lg:right-10 bg-slate-800 text-white px-6 py-4 rounded-xl shadow-2xl z-[9999] font-bold text-sm flex items-center gap-3 transition-opacity duration-300 border-l-4 border-brand-500';
+            t.innerHTML = `<i class="fa-solid fa-bell text-brand-400"></i> <span>${msg}</span>`;
+            document.body.appendChild(t); setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
+        };
+
+        // --- VARIABLES GLOBALES ET DONNÉES LOCALES ---
+        let eImg = null; // <- BUG CORRIGÉ : Cette variable manquante cassait l'enregistrement des articles
+        let users = JSON.parse(localStorage.getItem('pos_v4_users')) || [{id:1, username:'admin', password:'admin', fullname:'Administrateur', role:'admin'}];
+        let products = JSON.parse(localStorage.getItem('pos_v4_products')) || [];
+        let categories = JSON.parse(localStorage.getItem('pos_v4_categories')) || ["Général"];
+        let customers = JSON.parse(localStorage.getItem('pos_v4_customers')) || [];
+        let sales = JSON.parse(localStorage.getItem('pos_v4_sales')) || [];
+        let expenses = JSON.parse(localStorage.getItem('pos_v4_expenses')) || [];
+        let debtPayments = JSON.parse(localStorage.getItem('pos_v4_debt_payments')) || [];
+        let suspendedTickets = JSON.parse(localStorage.getItem('pos_v4_suspended')) || [];
+        
+        let appSettings = JSON.parse(localStorage.getItem('pos_v4_settings')) || {};
+        
+        // Valeurs par défaut robustes pour les paramètres
+        const defaultSettings = { name: "SYLLA", currency: "FCFA", address: "Adresse du commerce", phone: "Téléphone", legal: "NIF/RCCM", returnPolicy: "Merci de votre visite !", promos: [], logo: "https://i.postimg.cc/pL1JwGq7/Design-sans-titre-(3).png" };
+        appSettings = { ...defaultSettings, ...appSettings };
+        if (!appSettings.promos) appSettings.promos = [];
+        if (!appSettings.logo) appSettings.logo = "https://i.postimg.cc/pL1JwGq7/Design-sans-titre-(3).png";
+        
+        let currentUser = null; let cart = []; let activePromo = null; let currentCat = 'Tous'; let filteredProducts = [];
+        let cPayMeth = 'especes'; let finalTot = 0; let actionDebtMode = false;
+
+        const formatMoney = (val) => Math.round(val).toLocaleString('fr-FR') + ' ' + (appSettings.currency || 'FCFA');
+
+        function saveData() { 
+            localStorage.setItem('pos_v4_users', JSON.stringify(users)); localStorage.setItem('pos_v4_products', JSON.stringify(products)); 
+            localStorage.setItem('pos_v4_categories', JSON.stringify(categories)); localStorage.setItem('pos_v4_customers', JSON.stringify(customers)); 
+            localStorage.setItem('pos_v4_sales', JSON.stringify(sales)); localStorage.setItem('pos_v4_expenses', JSON.stringify(expenses)); 
+            localStorage.setItem('pos_v4_debt_payments', JSON.stringify(debtPayments)); localStorage.setItem('pos_v4_suspended', JSON.stringify(suspendedTickets));
+            localStorage.setItem('pos_v4_settings', JSON.stringify(appSettings)); 
+        }
+
+        // --- INIT & AUTH ---
+        function initApp() {
+            if(appSettings.logo) { document.getElementById('login-logo-img').src = appSettings.logo; document.getElementById('login-logo-img').classList.remove('hidden'); document.getElementById('login-icon').classList.add('hidden'); }
+            document.getElementById('login-store-name').textContent = appSettings.name;
+        }
+
+        function login() {
+            const u = document.getElementById('login-username').value.trim().toLowerCase(); const p = document.getElementById('login-password').value;
+            const user = users.find(x => x.username === u && x.password === p);
+            if(user) {
+                currentUser = user;
+                document.getElementById('login-screen').classList.add('hidden'); document.getElementById('sidebar').classList.remove('hidden'); document.getElementById('app-main').classList.remove('hidden');
+                
+                document.getElementById('nav-user-name').textContent = user.fullname || user.username; document.getElementById('nav-user-initial').textContent = (user.fullname || user.username).charAt(0).toUpperCase(); document.getElementById('nav-user-role').textContent = user.role; document.getElementById('nav-store-name').textContent = appSettings.name;
+                if(appSettings.logo) { document.getElementById('nav-logo-img').src=appSettings.logo; document.getElementById('nav-logo-img').classList.remove('hidden'); document.getElementById('nav-icon').classList.add('hidden');}
+                
+                document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', user.role !== 'admin'));
+                document.querySelectorAll('.admin-manager-only').forEach(el => el.classList.toggle('hidden', user.role === 'caissier'));
+                
+                switchView('view-pos'); applySettingsUI(); updateStockAlertBadge(); updateSuspendedBadge();
+            } else { alert("Identifiant ou mot de passe incorrect."); document.getElementById('login-password').value = ''; }
+        }
+        function logout() { currentUser=null; document.getElementById('login-password').value=''; document.getElementById('app-main').classList.add('hidden'); document.getElementById('sidebar').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); silentClearCart(); }
+
+        // --- NAVIGATION ---
+        function switchView(v) {
+            if(currentUser.role==='caissier' && v!=='view-pos' && v!=='view-customers') return alert("Accès Refusé");
+            if(currentUser.role==='manager' && (v==='view-dashboard' || v==='view-settings')) return alert("Accès Réservé à la Direction");
+            
+            ['view-pos','view-stock','view-customers','view-expenses','view-dashboard','view-settings'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.add('hidden'); });
+            document.querySelectorAll('.nav-btn').forEach(b => { b.classList.remove('bg-brand-600','text-white'); b.classList.add('text-slate-400'); });
+            
+            const vEl = document.getElementById(v); if(vEl) vEl.classList.remove('hidden');
+            const ab = document.getElementById('nav-'+v.split('-')[1]); if(ab) { ab.classList.add('bg-brand-600','text-white'); ab.classList.remove('text-slate-400'); }
+            
+            if(v==='view-pos') { renderCats(); filterProducts(document.getElementById('search-input').value); updateCustomerSelect(); }
+            if(v==='view-stock') renderStock(); 
+            if(v==='view-customers') renderCustomers();
+            if(v==='view-expenses') renderExpenses();
+            if(v==='view-dashboard') renderDashboard(); 
+            if(v==='view-settings') { applySettingsUI(); renderUsers(); }
+        }
+        function toggleMobileCart() { document.getElementById('cart-panel').classList.toggle('translate-y-full'); }
+
+        // --- POS (CAISSE) ---
+        function handleSearchKey(e) { 
+            if(e.key==='Enter') { 
+                e.preventDefault();
+                const v = e.target.value.trim().toLowerCase(); 
+                if(!v) return;
+                // Scanner cherche une correspondance exacte d'abord
+                const m = products.find(p => p.ref.toLowerCase()===v || p.name.toLowerCase()===v); 
+                if(m) { 
+                    addToCart(m.id); 
+                    e.target.value=''; 
+                    filterProducts(''); 
+                } 
+            } 
+        }
+        function renderCats() {
+            const c = document.getElementById('categories-container');
+            c.innerHTML = `<button onclick="currentCat='Tous'; filterProducts(document.getElementById('search-input').value);" class="px-5 py-2 rounded-lg font-bold uppercase text-[10px] whitespace-nowrap transition shadow-sm ${currentCat==='Tous'?'bg-brand-600 text-white':'bg-white text-slate-600 border border-slate-200'}">Tous</button>`;
+            categories.forEach(cat => {
+                const escCat = cat.replace(/'/g, "\\'");
+                c.innerHTML+=`<button onclick="currentCat='${escCat}'; filterProducts(document.getElementById('search-input').value);" class="px-5 py-2 rounded-lg font-bold uppercase text-[10px] whitespace-nowrap transition shadow-sm active:scale-95 ${currentCat===cat?'bg-brand-600 text-white':'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200'}">${cat}</button>`;
+            });
+        }
+        function filterProducts(q) {
+            renderCats(); q = q.toLowerCase(); let base = currentCat==='Tous' ? products : products.filter(p=>p.category===currentCat);
+            filteredProducts = base.filter(p=>p.name.toLowerCase().includes(q) || p.ref.toLowerCase().includes(q));
+            const g = document.getElementById('products-grid'); g.innerHTML='';
+            if(!filteredProducts.length && !q) g.innerHTML = '<p class="col-span-full text-center py-10 text-slate-400 font-bold">Aucun article disponible.</p>';
+            filteredProducts.forEach(p => {
+                const s = p.manageStock===false?'∞':p.stock; let c = 'text-slate-500 bg-white border-slate-200';
+                if(p.manageStock!==false) { if(p.stock<=0) c = 'text-rose-600 bg-rose-50 border-rose-200'; else if(p.stock<=p.alertThreshold) c = 'text-action-600 bg-action-50 border-action-200'; }
+                const img = p.image || "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=150&q=80";
+                g.innerHTML+=`<div onclick="addToCart(${p.id})" class="bg-white rounded-xl border border-slate-200 cursor-pointer hover:border-brand-500 hover:shadow-lg flex flex-col active:scale-95 h-36 lg:h-44 relative overflow-hidden transition-all"><div class="h-20 lg:h-24 w-full bg-slate-50 flex items-center justify-center p-2"><img src="${img}" class="max-h-full object-cover rounded mix-blend-multiply"></div><div class="absolute top-2 right-2 px-1.5 py-0.5 rounded text-[9px] font-black border shadow-sm ${c}">${s}</div><div class="p-2 lg:p-3 border-t border-slate-100 flex-1 flex flex-col justify-between"><h3 class="font-bold text-[10px] lg:text-xs leading-tight line-clamp-2 text-slate-700">${p.name}</h3><p class="text-brand-600 font-black text-right text-xs lg:text-sm">${formatMoney(p.price)}</p></div></div>`;
+            });
+        }
+
+        // --- PANIER ---
+        function renderCart() {
+            const c = document.getElementById('cart-items');
+            if(!cart.length) { c.innerHTML=`<div class="flex flex-col items-center justify-center h-full text-slate-300"><i class="fa-solid fa-basket-shopping text-3xl mb-2"></i><p class="font-bold text-[10px] uppercase tracking-widest">Panier Vide</p></div>`; document.getElementById('subtotal').textContent=formatMoney(0); document.getElementById('total').textContent=formatMoney(0); document.getElementById('promo-discount-row').classList.add('hidden'); document.getElementById('pay-button').disabled=true; updateMobBtn(0,0); return; }
+            c.innerHTML=''; let sub=0; let qty=0;
+            cart.forEach((i,idx) => { sub+=i.price*i.quantity; qty+=i.quantity; c.innerHTML+=`<div class="bg-white p-2.5 border border-slate-200 rounded-lg flex justify-between items-center shadow-sm"><div class="w-[45%]"><p class="font-bold text-[10px] lg:text-xs truncate text-slate-800">${i.name}</p><p class="text-[9px] text-slate-500">${formatMoney(i.price)}</p></div><div class="flex items-center bg-slate-100 rounded border border-slate-200 h-7"><button onclick="updateQty(${idx},-1)" class="w-7 h-full font-bold text-slate-600 hover:bg-slate-200 rounded-l transition">-</button><span class="w-6 text-center font-black text-[10px]">${i.quantity}</span><button onclick="updateQty(${idx},1)" class="w-7 h-full font-bold text-slate-600 hover:bg-slate-200 rounded-r transition">+</button></div><div class="w-1/4 text-right font-black text-xs text-brand-600">${formatMoney(i.price*i.quantity)}</div></div>`; });
+            document.getElementById('subtotal').textContent=formatMoney(sub); let tot=sub;
+            if(activePromo) { let d=sub*(activePromo.discount/100); tot=sub-d; document.getElementById('promo-discount-row').classList.remove('hidden'); document.getElementById('promo-name').textContent=activePromo.code; document.getElementById('promo-amount').textContent="-"+formatMoney(d); } else { document.getElementById('promo-discount-row').classList.add('hidden'); }
+            document.getElementById('total').textContent=formatMoney(tot); document.getElementById('pay-button').disabled=false; updateMobBtn(tot,qty);
+        }
+        function updateMobBtn(t,q) { document.getElementById('mobile-cart-total').textContent=formatMoney(t); const b=document.getElementById('mobile-cart-badge'); b.textContent=q; b.classList.toggle('hidden', q===0); }
+        function addToCart(id) { const p=products.find(x=>x.id===id); if(p.manageStock!==false && p.stock<=0) return alert("Rupture de stock."); const e=cart.find(x=>x.id===id); if(e){ if(p.manageStock!==false && e.quantity>=p.stock) return alert("Stock max atteint."); e.quantity++; } else cart.push({...p, quantity:1}); renderCart(); }
+        function updateQty(i,c) { const p=products.find(x=>x.id===cart[i].id); if(c>0 && p.manageStock!==false && cart[i].quantity>=p.stock) return; cart[i].quantity+=c; if(cart[i].quantity<=0) cart.splice(i,1); renderCart(); }
+        function silentClearCart() { cart=[]; activePromo=null; document.getElementById('promo-code-input').value=''; document.getElementById('cart-customer').value=''; renderCart(); }
+        function promptClearCart() { if(cart.length && confirm("Vider le panier actuel ?")) silentClearCart(); }
+        function applyPromoCode() { const c=document.getElementById('promo-code-input').value.trim().toUpperCase(); if(!c){activePromo=null; renderCart(); return;} const p=appSettings.promos.find(x=>x.code===c); if(p){ if(p.limit>0 && (p.used||0)>=p.limit) return alert("Code expiré ou épuisé."); activePromo=p; renderCart(); }else{alert("Code invalide"); document.getElementById('promo-code-input').value=''; activePromo=null; renderCart(); } }
+
+        // --- ATTENTE (SUSPEND) ---
+        function suspendCart() { if(!cart.length) return; suspendedTickets.push({id:Date.now(), time: new Date().toLocaleTimeString('fr-FR'), cust: document.getElementById('cart-customer').value, cart: [...cart], promo: activePromo}); saveData(); silentClearCart(); updateSuspendedBadge(); }
+        function updateSuspendedBadge() { const b = document.getElementById('suspended-badge'); b.textContent = suspendedTickets.length; b.classList.toggle('hidden', suspendedTickets.length===0); }
+        function showSuspended() {
+            if(!suspendedTickets.length) return alert("Aucun ticket en attente.");
+            const l = document.getElementById('suspended-list'); l.innerHTML='';
+            suspendedTickets.forEach((t, i) => { l.innerHTML+=`<div class="bg-slate-50 border border-slate-200 p-3 rounded-xl flex justify-between items-center"><div class="text-xs"><strong>Ticket ${i+1}</strong> <span class="text-[9px] text-slate-500">(${t.time})</span><br>${t.cart.length} articles</div><button onclick="recallCart(${i})" class="bg-action-500 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase hover:bg-action-600 transition active:scale-95">Reprendre</button></div>`; });
+            document.getElementById('suspended-modal').classList.remove('hidden'); setTimeout(()=>document.getElementById('suspended-content').classList.replace('scale-95','scale-100'), 10);
+        }
+        function closeSuspended() { document.getElementById('suspended-content').classList.replace('scale-100','scale-95'); setTimeout(()=>document.getElementById('suspended-modal').classList.add('hidden'), 200); }
+        function recallCart(i) { if(cart.length && !confirm("Le panier actuel sera écrasé. Continuer ?")) return; cart = [...suspendedTickets[i].cart]; activePromo = suspendedTickets[i].promo; document.getElementById('cart-customer').value = suspendedTickets[i].cust; suspendedTickets.splice(i,1); saveData(); renderCart(); updateSuspendedBadge(); closeSuspended(); }
+
+        // --- ENCAISSEMENT ---
+        function selectPaymentMethod(m) { cPayMeth=m; ['especes','mobile','carte','credit'].forEach(id=>{document.getElementById(`btn-pay-${id}`).className=`border border-slate-200 text-slate-600 hover:bg-slate-100 py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase ${id==='credit'?'bg-rose-50 text-rose-700':''}`}); 
+        let bg = m==='credit'?'border-2 border-rose-500 bg-rose-50 text-rose-700':m==='mobile'?'border-2 border-action-500 bg-action-50 text-action-700':'border-2 border-brand-500 bg-brand-50 text-brand-700'; document.getElementById(`btn-pay-${m}`).className=`py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase ${bg}`; }
+
+        function processPayment() {
+            if(!cart.length) return; 
+            actionDebtMode = false; // Reset global switch
+            let sub = cart.reduce((s,i)=>s+(i.price*i.quantity),0); 
+            finalTot = activePromo ? sub-(sub*(activePromo.discount/100)) : sub;
+            
+            if(cPayMeth==='especes') { document.getElementById('cash-modal-total').textContent=formatMoney(finalTot); document.getElementById('cash-given').value=''; document.getElementById('cash-change').textContent=formatMoney(0); document.getElementById('cash-change').className="text-xl font-black text-slate-300"; document.getElementById('btn-val-cash').disabled=true; document.getElementById('cash-modal').classList.remove('hidden'); setTimeout(()=>{document.getElementById('cash-modal-content').classList.replace('scale-95','scale-100'); document.getElementById('cash-given').focus();},10); }
+            else if(cPayMeth==='mobile') { document.getElementById('mobile-provider-modal').classList.remove('hidden'); setTimeout(()=>document.getElementById('mobile-provider-content').classList.replace('scale-95','scale-100'), 10); }
+            else if(cPayMeth==='credit') { 
+                const cid = document.getElementById('cart-customer').value; if(!cid) return alert("SÉLECTIONNEZ UN CLIENT ! Un achat à crédit doit être lié à un profil.");
+                if(confirm(`Ajouter ${formatMoney(finalTot)} à la dette de ce client ?`)) finalizePayment(0, 'Crédit / Dette');
+            } else { finalizePayment(finalTot, 'Carte Bancaire'); }
+        }
+
+        function addC(a) { const i=document.getElementById('cash-given'); i.value=(parseInt(i.value)||0)+a; calcChange(); i.focus(); }
+        function calcChange() { const inp = document.getElementById('cash-given').value; const g=inp===''?0:parseInt(inp)||0; const c=g-finalTot; const b=document.getElementById('btn-val-cash'); const d=document.getElementById('cash-change'); if(c>=0){d.textContent=formatMoney(c); d.className="text-xl font-black text-money-500"; b.disabled=false;}else{d.textContent="Montant insuffisant"; d.className="text-xs font-bold text-rose-500"; b.disabled=true;} }
+        function closeCash() { document.getElementById('cash-modal-content').classList.replace('scale-100','scale-95'); setTimeout(()=>document.getElementById('cash-modal').classList.add('hidden'),200); }
+        
+        function validCash() { 
+            const inp = document.getElementById('cash-given').value; 
+            // BUG CORRIGÉ : Si on tape "0", ce n'est plus forcé à finalTot. S'il est vide => finalTot par défaut (paiement exact)
+            let g = inp === '' ? finalTot : parseInt(inp);
+            if (isNaN(g) || g < finalTot) return; 
+            closeCash(); 
+            if(actionDebtMode) { executeDebtPayment(g, 'Espèces'); } else { finalizePayment(g, 'Espèces'); } 
+        }
+
+        function closeMobileModal() { document.getElementById('mobile-provider-content').classList.replace('scale-100','scale-95'); setTimeout(()=>document.getElementById('mobile-provider-modal').classList.add('hidden'), 200); }
+        function confirmPayment(op) { closeMobileModal(); if(actionDebtMode) { executeDebtPayment(finalTot, op); } else { finalizePayment(finalTot, op); } }
+
+        function finalizePayment(given, meth) {
+            const d = new Date(); const ds = d.toLocaleDateString('fr-FR'); const ts = d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); const tid = 'TK-'+Math.floor(100000+Math.random()*900000); const tsamp = d.getTime(); let cost = 0;
+            cart.forEach(i => { const px = products.findIndex(p => p.id === i.id); if(px !== -1) { if(products[px].manageStock !== false) products[px].stock = Math.max(0, products[px].stock - i.quantity); cost += (products[px].buyPrice || 0) * i.quantity; } });
+            if(activePromo){ const px=appSettings.promos.findIndex(p=>p.code===activePromo.code); if(px!==-1) appSettings.promos[px].used=(appSettings.promos[px].used||0)+1; }
+            
+            const cid = document.getElementById('cart-customer').value; let custName = "";
+            if(cid) { const cx = customers.findIndex(c=>c.id==cid); if(cx!==-1) { custName = customers[cx].name; customers[cx].totalSpent = (customers[cx].totalSpent||0) + finalTot; if(meth==='Crédit / Dette') customers[cx].debt = (customers[cx].debt||0) + finalTot; } }
+
+            sales.unshift({id:tid, date:ds, time:ts, stamp:tsamp, method:meth, total:finalTot, cost:cost, promo:activePromo, cashier:currentUser.username, customer:custName, items:[...cart], cancelled:false});
+            saveData(); filterProducts(document.getElementById('search-input').value); updateStockAlertBadge(); renderCustomers();
+            printTicket(ds, ts, tid, meth, given, custName, false);
+        }
+
+        function printTicket(ds, ts, tid, meth, given, custName, isZ) {
+            document.getElementById('r-store').textContent = appSettings.name; document.getElementById('r-addr').textContent = appSettings.address; document.getElementById('r-tel').textContent = appSettings.phone; document.getElementById('r-leg').textContent = appSettings.legal; document.getElementById('r-return').textContent = appSettings.returnPolicy;
+            const l = document.getElementById('receipt-logo'); if(appSettings.logo){l.src=appSettings.logo; l.classList.remove('hidden');}else{l.classList.add('hidden');}
+            document.getElementById('r-date').textContent = ds; document.getElementById('r-time').textContent = ts; document.getElementById('r-cashier').textContent = currentUser?currentUser.username:'ADMIN';
+            
+            if(isZ) {
+                document.getElementById('r-type-title').classList.remove('hidden'); document.getElementById('r-cart-section').classList.add('hidden'); document.getElementById('r-z-section').classList.remove('hidden'); document.getElementById('r-id').textContent = 'CLÔTURE'; document.getElementById('r-customer-row').classList.add('hidden');
+                document.querySelector('.print-area').classList.add('print-a4'); document.querySelector('.print-area').classList.remove('print-receipt');
+            } else {
+                document.querySelector('.print-area').classList.add('print-receipt'); document.querySelector('.print-area').classList.remove('print-a4');
+                document.getElementById('r-type-title').classList.add('hidden'); document.getElementById('r-z-section').classList.add('hidden'); document.getElementById('r-cart-section').classList.remove('hidden');
+                document.getElementById('r-id').textContent = tid; document.getElementById('r-total').textContent = formatMoney(finalTot); document.getElementById('r-given').textContent = formatMoney(given); document.getElementById('r-change').textContent = formatMoney(Math.max(0,given-finalTot)); document.getElementById('r-method').textContent = meth;
+                if(custName) { document.getElementById('r-customer-row').classList.remove('hidden'); document.getElementById('r-customer').textContent = custName; } else { document.getElementById('r-customer-row').classList.add('hidden'); }
+                const pr = document.getElementById('r-promo-row'); if(activePromo){pr.classList.remove('hidden'); document.getElementById('r-promo-code').textContent=activePromo.code; document.getElementById('r-promo-amt').textContent="-"+formatMoney(cart.reduce((s,i)=>s+(i.price*i.quantity),0)*(activePromo.discount/100));}else{pr.classList.add('hidden');}
+                const ri = document.getElementById('r-items'); ri.innerHTML=''; cart.forEach(i => ri.innerHTML+=`<div class="flex justify-between items-center"><div class="w-2/3 truncate"><span class="font-black text-[12px] mr-1">${i.quantity}x</span>${i.name}</div><div class="w-1/3 text-right font-black">${formatMoney(i.price*i.quantity)}</div></div>`);
+            }
+
+            document.getElementById('modal-overlay').classList.remove('hidden'); setTimeout(() => { document.getElementById('modal-content').classList.replace('scale-95','scale-100'); if(!isZ && !actionDebtMode) silentClearCart(); setTimeout(() => { safePrint(); }, 500); }, 50);
+        }
+
+        function closeReceiptModal() { document.getElementById('modal-content').classList.replace('scale-100','scale-95'); setTimeout(() => { document.getElementById('modal-overlay').classList.add('hidden'); }, 200); }
+        function safePrint() { try { window.print(); } catch(e) { console.error("Impression erreur", e); alert("Veuillez utiliser un navigateur supportant l'impression."); } }
+
+        // --- STOCK ---
+        function updateStockAlertBadge() { const alerts = products.filter(p => p.manageStock !== false && p.stock <= p.alertThreshold).length; const badge = document.getElementById('stock-alert-badge'); if(alerts > 0) { badge.textContent = alerts; badge.classList.remove('hidden'); } else badge.classList.add('hidden'); }
+        function renderStock() {
+            const tb = document.getElementById('stock-table-body'); tb.innerHTML=''; let totalVal = 0;
+            products.forEach(p => {
+                const sDisp = p.manageStock === false ? '∞' : p.stock; let sCls = 'text-slate-700'; let aMsg = '-';
+                if(p.manageStock !== false) { totalVal += (p.buyPrice||0) * Math.max(0, p.stock); if(p.stock <= 0) { sCls = 'text-rose-600 font-black'; aMsg = '<span class="bg-rose-100 text-rose-700 px-2 py-1 rounded text-[9px] font-bold">RUPTURE</span>'; } else if(p.stock <= p.alertThreshold) { sCls = 'text-action-600 font-black'; aMsg = '<span class="bg-action-100 text-action-700 px-2 py-1 rounded text-[9px] font-bold">FAIBLE</span>'; } else { aMsg = '<span class="text-money-500"><i class="fa-solid fa-check"></i></span>'; } }
+                const img = p.image || "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=150&q=80";
+                tb.innerHTML+=`<tr class="border-b border-slate-100 hover:bg-slate-50 transition"><td class="p-3 font-mono text-[10px] md:text-xs text-slate-500 font-bold flex items-center gap-3"><div class="w-8 h-8 bg-white border border-slate-200 rounded p-0.5 flex-shrink-0"><img src="${img}" class="w-full h-full object-cover"></div>${p.ref}</td><td class="p-3 font-bold text-slate-800">${p.name}</td><td class="p-3 text-[10px] text-brand-600 uppercase font-bold">${p.category}</td><td class="p-3 text-right font-semibold text-slate-500">${formatMoney(p.buyPrice||0)}</td><td class="p-3 text-right font-black text-slate-800">${formatMoney(p.price)}</td><td class="p-3 text-center ${sCls} text-sm">${sDisp}</td><td class="p-3 text-center">${aMsg}</td><td class="p-3 text-center"><button onclick="openProductModal(${p.id})" class="text-blue-500 hover:text-blue-700 mr-3 transition"><i class="fa-solid fa-pen"></i></button><button onclick="deleteProduct(${p.id})" class="text-rose-500 hover:text-rose-700 transition"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+            });
+            document.getElementById('stock-total-value').textContent = formatMoney(totalVal); updateStockAlertBadge();
+        }
+        function toggleStockFields() { const m = document.getElementById('prod-mstock').checked; document.getElementById('prod-stock').disabled = !m; document.getElementById('prod-alert').disabled = !m; document.getElementById('prod-stock-container').classList.toggle('opacity-50', !m); }
+        function handleProductImage(e) { if(!e.target.files[0]) return; const r = new FileReader(); r.onload = ev => { const img = new Image(); img.onload = () => { const cvs=document.createElement('canvas'); let w=img.width, h=img.height; if(w>h){if(w>300){h*=300/w;w=300;}}else{if(h>300){w*=300/h;h=300;}} cvs.width=w; cvs.height=h; cvs.getContext('2d').drawImage(img,0,0,w,h); eImg = cvs.toDataURL('image/jpeg',0.8); document.getElementById('prod-img-preview').src=eImg; document.getElementById('prod-img-preview').classList.remove('hidden'); document.getElementById('prod-img-icon').classList.add('hidden'); }; img.src=ev.target.result; }; r.readAsDataURL(e.target.files[0]); }
+        
+        function openProductModal(id=null) {
+            const sc = document.getElementById('prod-cat'); sc.innerHTML=''; categories.forEach(c => { const opt = document.createElement('option'); opt.value = c; opt.textContent = c; sc.appendChild(opt); });
+            if(id) { 
+                const p = products.find(x=>x.id===id); 
+                document.getElementById('product-modal-title').textContent="Modifier Article"; document.getElementById('prod-id').value=p.id; document.getElementById('prod-ref').value=p.ref; document.getElementById('prod-name').value=p.name; sc.value=p.category; document.getElementById('prod-buy').value=p.buyPrice||0; document.getElementById('prod-price').value=p.price; document.getElementById('prod-mstock').checked=p.manageStock; document.getElementById('prod-stock').value=p.stock; document.getElementById('prod-alert').value=p.alertThreshold||5; toggleStockFields(); 
+                eImg = p.image || null; 
+                if(eImg) { document.getElementById('prod-img-preview').src=eImg; document.getElementById('prod-img-preview').classList.remove('hidden'); document.getElementById('prod-img-icon').classList.add('hidden'); } else { document.getElementById('prod-img-preview').classList.add('hidden'); document.getElementById('prod-img-icon').classList.remove('hidden'); }
+            } else { 
+                document.getElementById('product-modal-title').textContent="Nouvel Article"; document.getElementById('prod-id').value=""; ['prod-ref','prod-name','prod-buy','prod-price','prod-stock'].forEach(id=>document.getElementById(id).value=''); document.getElementById('prod-mstock').checked=true; document.getElementById('prod-alert').value=5; toggleStockFields(); 
+                eImg = null; 
+                document.getElementById('prod-img-preview').classList.add('hidden'); document.getElementById('prod-img-icon').classList.remove('hidden'); 
+            }
+            document.getElementById('product-modal').classList.remove('hidden'); setTimeout(()=>document.getElementById('product-modal-content').classList.replace('scale-95','scale-100'), 10);
+        }
+        function closeProductModal() { document.getElementById('product-modal-content').classList.replace('scale-100','scale-95'); setTimeout(()=>document.getElementById('product-modal').classList.add('hidden'), 200); }
+        function saveProduct() {
+            const id=document.getElementById('prod-id').value; const r=document.getElementById('prod-ref').value.toUpperCase()||"ART-"+Math.floor(100+Math.random()*900); const n=document.getElementById('prod-name').value.trim(); const c=document.getElementById('prod-cat').value; const b=parseInt(document.getElementById('prod-buy').value)||0; const p=parseInt(document.getElementById('prod-price').value); const ms=document.getElementById('prod-mstock').checked; const s=ms?parseInt(document.getElementById('prod-stock').value)||0:0; const alt=ms?parseInt(document.getElementById('prod-alert').value)||0:0;
+            if(!n || isNaN(p)) return alert("Le nom et le prix de vente sont obligatoires.");
+            if(id) { const px=products.findIndex(x=>x.id==id); if(px!==-1) products[px]={...products[px], ref:r, name:n, category:c, buyPrice:b, price:p, manageStock:ms, stock:s, alertThreshold:alt, image:eImg}; } else { products.unshift({id:Date.now(), ref:r, name:n, category:c, buyPrice:b, price:p, manageStock:ms, stock:s, alertThreshold:alt, image:eImg}); }
+            eImg = null; // Reset image buffer
+            saveData(); renderStock(); closeProductModal(); if(!document.getElementById('view-pos').classList.contains('hidden')) filterProducts(document.getElementById('search-input').value);
+        }
+        function deleteProduct(id) { if(confirm("Supprimer cet article définitivement ?")) { products=products.filter(p=>p.id!==id); saveData(); renderStock(); } }
+
+        // --- CLIENTS & DETTES ---
+        function updateCustomerSelect() { const s = document.getElementById('cart-customer'); s.innerHTML='<option value="">Client Anonyme</option>'; customers.forEach(c => { const opt = document.createElement('option'); opt.value = c.id; opt.textContent = c.name; s.appendChild(opt); }); }
+        function renderCustomers() {
+            const tb = document.getElementById('customers-table-body'); tb.innerHTML='';
+            customers.forEach(c => {
+                const d = c.debt||0; const dCls = d>0?'text-rose-600 bg-rose-50 px-2 py-1 rounded border border-rose-200':'text-slate-400';
+                tb.innerHTML+=`<tr class="border-b border-slate-100 hover:bg-slate-50 transition"><td class="p-3 font-black text-slate-800 uppercase">${c.name}</td><td class="p-3 font-mono text-slate-500 text-[10px]">${c.phone||'-'}<br><span class="text-slate-400 truncate w-32 block">${c.address||''}</span></td><td class="p-3 text-right font-black text-brand-600">${formatMoney(c.totalSpent||0)}</td><td class="p-3 text-right font-black"><span class="${dCls}">${formatMoney(d)}</span></td><td class="p-3 text-center whitespace-nowrap"><button onclick="openCustomerModal(${c.id})" class="bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase hover:bg-brand-100 hover:text-brand-700 transition mr-2 active:scale-95">Gérer</button><button onclick="deleteCustomer(${c.id})" class="bg-rose-50 text-rose-600 px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-rose-100 transition active:scale-95"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+            });
+        }
+        function openCustomerModal(id=null) {
+            document.getElementById('cust-pay-amount').value = '';
+            if(id) { const c = customers.find(x=>x.id===id); document.getElementById('customer-modal-title').textContent="Fiche Client"; document.getElementById('cust-id').value=c.id; document.getElementById('cust-name').value=c.name; document.getElementById('cust-phone').value=c.phone||''; document.getElementById('cust-address').value=c.address||''; document.getElementById('cust-debt-section').classList.remove('hidden'); document.getElementById('cust-debt-amount').textContent=formatMoney(c.debt||0); } 
+            else { document.getElementById('customer-modal-title').textContent="Nouveau Client"; document.getElementById('cust-id').value=""; document.getElementById('cust-name').value=""; document.getElementById('cust-phone').value=""; document.getElementById('cust-address').value=""; document.getElementById('cust-debt-section').classList.add('hidden'); }
+            document.getElementById('customer-modal').classList.remove('hidden'); setTimeout(()=>document.getElementById('customer-modal-content').classList.replace('scale-95','scale-100'), 10);
+        }
+        function closeCustomerModal() { document.getElementById('customer-modal-content').classList.replace('scale-100','scale-95'); setTimeout(()=>document.getElementById('customer-modal').classList.add('hidden'), 200); }
+        function saveCustomer() {
+            const id=document.getElementById('cust-id').value; const n=document.getElementById('cust-name').value.trim().toUpperCase(); const p=document.getElementById('cust-phone').value.trim(); const a=document.getElementById('cust-address').value.trim();
+            if(!n) return alert("Le nom du client est obligatoire");
+            if(id) { const ix=customers.findIndex(x=>x.id==id); if(ix!==-1) { customers[ix].name=n; customers[ix].phone=p; customers[ix].address=a; } } else { customers.unshift({id:Date.now(), name:n, phone:p, address:a, totalSpent:0, debt:0}); }
+            saveData(); renderCustomers(); closeCustomerModal(); if(!document.getElementById('view-pos').classList.contains('hidden')) updateCustomerSelect();
+        }
+        
+        function deleteCustomer(id) {
+            if(currentUser.role!=='admin') return alert("Droits d'administration requis.");
+            const c = customers.find(x=>x.id===id);
+            if(c && c.debt > 0) return alert("Impossible de supprimer un client ayant une dette en cours.");
+            if(confirm(`Supprimer définitivement le client ${c.name} ?`)) {
+                customers = customers.filter(x=>x.id!==id);
+                saveData(); renderCustomers(); if(!document.getElementById('view-pos').classList.contains('hidden')) updateCustomerSelect();
+            }
+        }
+
+        let targetCustId = null;
+        function payDebt(meth) {
+            const amt = parseInt(document.getElementById('cust-pay-amount').value); const id = document.getElementById('cust-id').value;
+            if(isNaN(amt) || amt<=0) return alert("Veuillez saisir un montant de remboursement valide.");
+            targetCustId = id; finalTot = amt; actionDebtMode = true; closeCustomerModal();
+            if(meth==='especes') { document.getElementById('cash-modal-total').textContent=formatMoney(finalTot); document.getElementById('cash-given').value=''; document.getElementById('cash-change').textContent=formatMoney(0); document.getElementById('cash-change').className="text-xl font-black text-slate-300"; document.getElementById('btn-val-cash').disabled=true; document.getElementById('cash-modal').classList.remove('hidden'); setTimeout(()=>{document.getElementById('cash-modal-content').classList.replace('scale-95','scale-100'); document.getElementById('cash-given').focus();},10); }
+            else { document.getElementById('mobile-provider-modal').classList.remove('hidden'); setTimeout(()=>document.getElementById('mobile-provider-content').classList.replace('scale-95','scale-100'), 10); }
+        }
+        function executeDebtPayment(given, meth) {
+            const cx = customers.findIndex(x=>x.id==targetCustId); if(cx===-1) return;
+            customers[cx].debt = Math.max(0, (customers[cx].debt||0) - finalTot);
+            const d = new Date();
+            debtPayments.unshift({id:'DP-'+Date.now(), date:d.toLocaleDateString('fr-FR'), time:d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}), stamp:d.getTime(), amount:finalTot, method:meth, customer:customers[cx].name, cashier:currentUser.username});
+            saveData(); renderCustomers(); renderDashboard(); alert(`Paiement de dette enregistré avec succès (${formatMoney(finalTot)}).`);
+        }
+
+        // --- DÉPENSES ---
+        function renderExpenses() {
+            const sVal = document.getElementById('exp-start').value;
+            const eVal = document.getElementById('exp-end').value;
+            const start = sVal ? new Date(sVal).setHours(0,0,0,0) : 0;
+            const end = eVal ? new Date(eVal).setHours(23,59,59,999) : new Date("2100-01-01").getTime();
+
+            const fExp = expenses.filter(e => e.stamp>=start && e.stamp<=end);
+
+            const tb = document.getElementById('expenses-table-body'); tb.innerHTML=''; let eStk=0, eSal=0, eBil=0, eTot=0;
+            fExp.forEach(e => {
+                eTot+=e.amount; if(e.type==='Achat Stock') eStk+=e.amount; else if(e.type==='Salaire') eSal+=e.amount; else if(e.type==='Facture') eBil+=e.amount;
+                let tCls = e.type==='Achat Stock'?'text-blue-600':e.type==='Salaire'?'text-action-600':e.type==='Facture'?'text-purple-600':'text-slate-600';
+                tb.innerHTML+=`<tr class="border-b border-slate-100 hover:bg-slate-50 transition"><td class="p-3 text-[10px] text-slate-500 font-mono">${e.date} ${e.time}</td><td class="p-3 font-bold text-[10px] md:text-xs uppercase ${tCls}">${e.type}</td><td class="p-3 text-slate-800 text-xs md:text-sm truncate w-32 md:w-auto">${e.desc}</td><td class="p-3 text-right font-black text-rose-600">${formatMoney(e.amount)}</td><td class="p-3 text-center whitespace-nowrap"><button onclick="openExpenseModal(${e.id})" class="text-blue-500 hover:text-blue-700 mr-2 transition"><i class="fa-solid fa-pen"></i></button><button onclick="deleteExpense(${e.id})" class="text-slate-400 hover:text-rose-600 transition"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+            });
+            document.getElementById('exp-stock').textContent=formatMoney(eStk); document.getElementById('exp-salary').textContent=formatMoney(eSal); document.getElementById('exp-bills').textContent=formatMoney(eBil); document.getElementById('exp-total').textContent=formatMoney(eTot);
+        }
+        
+        function openExpenseModal(id=null) { 
+            if(id) {
+                const e = expenses.find(x=>x.id===id);
+                document.getElementById('expense-modal-title').textContent="Modifier Dépense";
+                document.getElementById('exp-id').value=e.id;
+                document.getElementById('exp-type').value=e.type;
+                document.getElementById('exp-desc').value=e.desc;
+                document.getElementById('exp-amount').value=e.amount;
+            } else {
+                document.getElementById('expense-modal-title').textContent="Nouvelle Dépense";
+                document.getElementById('exp-id').value='';
+                document.getElementById('exp-desc').value=''; 
+                document.getElementById('exp-amount').value=''; 
+            }
+            document.getElementById('expense-modal').classList.remove('hidden'); setTimeout(()=>document.getElementById('expense-modal-content').classList.replace('scale-95','scale-100'), 10); 
+        }
+        function closeExpenseModal() { document.getElementById('expense-modal-content').classList.replace('scale-100','scale-95'); setTimeout(()=>document.getElementById('expense-modal').classList.add('hidden'), 200); }
+        function saveExpense() { 
+            const id=document.getElementById('exp-id').value;
+            const t=document.getElementById('exp-type').value; 
+            const d=document.getElementById('exp-desc').value.trim(); 
+            const a=parseInt(document.getElementById('exp-amount').value); 
+            if(!d || isNaN(a) || a<=0) return alert("Le motif et un montant valide sont requis."); 
+            
+            if(id) {
+                const ix = expenses.findIndex(x=>x.id==id);
+                if(ix!==-1) { expenses[ix].type = t; expenses[ix].desc = d; expenses[ix].amount = a; }
+            } else {
+                const dt = new Date(); 
+                expenses.unshift({id:Date.now(), stamp:dt.getTime(), date:dt.toLocaleDateString('fr-FR'), time:dt.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}), type:t, desc:d, amount:a, user:currentUser.username}); 
+            }
+            saveData(); renderExpenses(); renderDashboard(); closeExpenseModal(); 
+        }
+        function deleteExpense(id) { if(currentUser.role!=='admin') return alert("Droits d'administration requis."); if(confirm("Supprimer cette dépense de l'historique ?")) { expenses=expenses.filter(e=>e.id!==Number(id)); saveData(); renderExpenses(); renderDashboard(); } }
+
+        document.getElementById('exp-start').addEventListener('change', renderExpenses); 
+        document.getElementById('exp-end').addEventListener('change', renderExpenses);
+
+        // --- DASHBOARD & RAPPORTS ---
+        function searchTicket() {
+            let n = document.getElementById('search-ticket-input').value.trim().toUpperCase(); if(!n) return; if(!n.startsWith('TK-')) n = 'TK-' + n;
+            const t = sales.find(s=>s.id===n); if(!t) return alert("Ticket introuvable.");
+            let itemsHtml = t.items.map(i => `<div class="flex justify-between"><span><strong class="text-sm">${i.quantity}x</strong> ${i.name}</span><span>${formatMoney(i.price*i.quantity)}</span></div>`).join('');
+            document.getElementById('ticket-view-body').innerHTML = `<p><strong>N° :</strong> ${t.id} ${t.cancelled ? '<span class="text-rose-500">(ANNULÉ)</span>' : ''}</p><p><strong>Date :</strong> ${t.date} à ${t.time}</p><p><strong>Client :</strong> ${t.customer || 'Passager'}</p><p><strong>Caissier :</strong> <span class="uppercase">${t.cashier}</span></p><p><strong>Paiement :</strong> ${t.method}</p><hr class="my-3 border-slate-300 border-dashed">${itemsHtml}<hr class="my-3 border-slate-300 border-dashed">${t.promo ? `<p class="flex justify-between text-brand-600 mb-1"><span>Remise Promo</span><span>-${t.promo.discount}%</span></p>` : ''}<p class="flex justify-between font-black text-lg"><span>TOTAL</span><span>${formatMoney(t.total)}</span></p>`;
+            document.getElementById('ticket-view-modal').classList.remove('hidden'); setTimeout(() => document.getElementById('ticket-view-content').classList.replace('scale-95','scale-100'), 10);
+        }
+        function closeTicketView() { document.getElementById('ticket-view-content').classList.replace('scale-100','scale-95'); setTimeout(()=>document.getElementById('ticket-view-modal').classList.add('hidden'), 200); }
+
+        function renderDashboard() {
+            // BUG CORRIGÉ : Si les dates sont supprimées par l'utilisateur, on évite le plantage avec des valeurs par défaut robustes
+            const sVal = document.getElementById('rep-start').value;
+            const eVal = document.getElementById('rep-end').value;
+            const start = sVal ? new Date(sVal).setHours(0,0,0,0) : 0;
+            const end = eVal ? new Date(eVal).setHours(23,59,59,999) : new Date("2100-01-01").getTime();
+
+            const fSales = sales.filter(s => s.stamp>=start && s.stamp<=end && !s.cancelled);
+            const fExp = expenses.filter(e => e.stamp>=start && e.stamp<=end);
+            
+            const ca = fSales.reduce((s,x)=>s+x.total,0); const cost = fSales.reduce((s,x)=>s+(x.cost||0),0); const totExp = fExp.reduce((s,x)=>s+x.amount,0);
+            const net = ca - cost - totExp;
+            
+            document.getElementById('rep-ca').textContent = formatMoney(ca); document.getElementById('rep-cost').textContent = formatMoney(cost); document.getElementById('rep-exp').textContent = formatMoney(totExp); document.getElementById('rep-net').textContent = formatMoney(net); document.getElementById('rep-net').className = `text-xl md:text-3xl font-black ${net>=0?'text-money-400':'text-rose-400'}`;
+
+            // Top Products
+            let pStats = {};
+            fSales.forEach(s => s.items.forEach(i => { if(!pStats[i.id]) pStats[i.id]={name:i.name, q:0}; pStats[i.id].q+=i.quantity; }));
+            const topP = Object.values(pStats).sort((a,b)=>b.q-a.q).slice(0,5);
+            document.getElementById('top-products-list').innerHTML = topP.length ? topP.map((p,i) => `<li class="py-2 flex justify-between items-center"><span class="text-slate-700 truncate mr-2">${i+1}. ${p.name}</span><span class="font-black text-brand-600 bg-brand-50 border border-brand-100 px-2 py-0.5 rounded">${p.q}x</span></li>`).join('') : '<li class="py-4 text-center text-slate-400">Aucune vente</li>';
+
+            // History
+            const tb = document.getElementById('sales-history-body'); tb.innerHTML='';
+            if(!fSales.length) return tb.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400 font-bold">Aucune vente sur cette période.</td></tr>';
+            fSales.slice(0,50).forEach(s => {
+                let btn = s.cancelled ? '<span class="text-rose-500 font-bold text-[9px] uppercase">Annulé</span>' : `<button onclick="cancelSale('${s.id}')" class="text-rose-400 hover:text-rose-600 font-bold text-[10px] uppercase transition p-1 bg-rose-50 rounded"><i class="fa-solid fa-ban"></i></button>`;
+                tb.innerHTML += `<tr class="hover:bg-slate-50 transition border-b border-slate-100 ${s.cancelled?'opacity-50 bg-slate-50':''}"><td class="p-2 text-slate-500 font-mono text-[9px] leading-tight">${s.date}<br><span class="font-bold text-brand-700">${s.id}</span></td><td class="p-2 text-slate-700 text-[10px] font-bold uppercase truncate max-w-[80px]">${s.customer || '-'}</td><td class="p-2 text-[9px] font-bold text-slate-600 uppercase leading-tight">${s.method}<br><span class="text-slate-400">${s.cashier}</span></td><td class="p-2 text-right font-black text-slate-800">${formatMoney(s.total)}</td><td class="p-2 text-center admin-only ${currentUser?.role==='admin'?'':'hidden'}">${btn}</td></tr>`;
+            });
+        }
+        document.getElementById('rep-start').addEventListener('change', renderDashboard); document.getElementById('rep-end').addEventListener('change', renderDashboard);
+        
+        function cancelSale(id) { if(currentUser.role!=='admin') return alert("Droits d'administration requis."); if(!confirm("Annuler la vente ? Le stock sera remis.")) return; let s=sales.find(x=>x.id===id); if(s&&!s.cancelled){ s.cancelled=true; s.items.forEach(i=>{let p=products.find(x=>x.id===i.id); if(p&&p.manageStock!==false) p.stock+=i.quantity;}); if(s.customer) { const cx = customers.findIndex(c=>c.name===s.customer); if(cx!==-1) customers[cx].totalSpent = Math.max(0, customers[cx].totalSpent - s.total); if(s.method==='Crédit / Dette') customers[cx].debt = Math.max(0, customers[cx].debt - s.total); } saveData(); renderDashboard(); alert("Vente annulée avec succès.");} }
+
+        function generateZReport() {
+            const today = new Date().toLocaleDateString('fr-FR'); const tSales = sales.filter(s=>s.date===today && !s.cancelled); const tExp = expenses.filter(e=>e.date===today);
+            let ca=0, csh=0, mob=0, crd=0, cst=0; tSales.forEach(s => { ca+=s.total; cst+=s.cost; if(s.method==='Espèces') csh+=s.total; else if(s.method.includes('Mobile') || s.method.includes('Wave') || s.method.includes('Orange') || s.method.includes('MTN') || s.method.includes('Moov')) mob+=s.total; else if(s.method!=='Crédit / Dette') crd+=s.total; });
+            const exp = tExp.reduce((s,x)=>s+x.amount,0);
+            
+            // Ajouter les paiements de dette en espèces au tiroir caisse
+            const dp = debtPayments.filter(d=>d.date===today);
+            dp.forEach(d => { if(d.method==='Espèces') csh+=d.amount; else if(d.method!=='Carte Bancaire') mob+=d.amount; else crd+=d.amount; });
+
+            document.getElementById('rz-ca').textContent=formatMoney(ca); document.getElementById('rz-cash').textContent=formatMoney(csh); document.getElementById('rz-mob').textContent=formatMoney(mob); document.getElementById('rz-card').textContent=formatMoney(crd); document.getElementById('rz-exp').textContent="- "+formatMoney(exp); document.getElementById('rz-net').textContent=formatMoney(ca-cst-exp); document.getElementById('rz-count').textContent=tSales.length;
+            printTicket(today, new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}), null, null, null, null, true);
+        }
+
+        // CSV EXPORTS
+        function exportCSV(type) {
+            let c = "\uFEFF"; let n = "";
+            
+            if(type==='sales') {
+                const sVal = document.getElementById('rep-start').value;
+                const eVal = document.getElementById('rep-end').value;
+                const start = sVal ? new Date(sVal).setHours(0,0,0,0) : 0;
+                const end = eVal ? new Date(eVal).setHours(23,59,59,999) : new Date("2100-01-01").getTime();
+
+                c += "Date;Ticket;Client;Methode;Caissier;CA_Vente;Cout_Achat;Benefice_Brut\r\n";
+                sales.filter(s=>!s.cancelled && s.stamp>=start && s.stamp<=end).forEach(s=>{ c+=`${s.date};${s.id};${s.customer||''};${s.method};${s.cashier};${s.total};${s.cost};${s.total-s.cost}\r\n`; });
+                n = "Export_Ventes.csv";
+            } else if(type==='expenses') {
+                const sVal = document.getElementById('exp-start').value;
+                const eVal = document.getElementById('exp-end').value;
+                const start = sVal ? new Date(sVal).setHours(0,0,0,0) : 0;
+                const end = eVal ? new Date(eVal).setHours(23,59,59,999) : new Date("2100-01-01").getTime();
+
+                c += "Date;Heure;Type;Motif;Operateur;Montant\r\n";
+                expenses.filter(e=>e.stamp>=start && e.stamp<=end).forEach(e=>{ c+=`${e.date};${e.time};${e.type};${e.desc};${e.user};${e.amount}\r\n`; });
+                c += "\r\n--- PAIEMENTS DE DETTES REÇUS ---\r\nDate;Ticket_Ref;Client;Methode;Caissier;Montant\r\n";
+                debtPayments.filter(d=>d.stamp>=start && d.stamp<=end).forEach(d=>{ c+=`${d.date};${d.id};${d.customer};${d.method};${d.cashier};${d.amount}\r\n`; });
+                n = "Export_Depenses_Paiements.csv";
+            }
+            const l=document.createElement("a"); l.setAttribute("href", "data:text/csv;charset=utf-8,"+encodeURIComponent(c)); l.setAttribute("download", n); l.click();
+        }
+
+        // PDF REPORT
+        function printReportPDF() {
+            document.getElementById('pdf-date-start').textContent = document.getElementById('rep-start').value || 'Début';
+            document.getElementById('pdf-date-end').textContent = document.getElementById('rep-end').value || 'Aujourd\'hui';
+            document.querySelector('.print-report-header').classList.remove('hidden');
+            window.print();
+            setTimeout(() => document.querySelector('.print-report-header').classList.add('hidden'), 500);
+        }
+
+        // --- PARAMÈTRES ---
+        function applySettingsUI() {
+            document.getElementById('set-store-name').value = appSettings.name || '';
+            document.getElementById('set-store-currency').value = appSettings.currency || 'FCFA';
+            document.getElementById('set-store-address').value = appSettings.address || '';
+            document.getElementById('set-store-phone').value = appSettings.phone || '';
+            document.getElementById('set-store-legal').value = appSettings.legal || '';
+            document.getElementById('set-store-return').value = appSettings.returnPolicy || '';
+
+            // Application du Verrouillage de Licence sur l'UI
+            if(appSettings.isLocked) {
+                document.getElementById('set-store-name').disabled = true;
+                document.getElementById('btn-lock-license').classList.add('hidden');
+                document.getElementById('lock-overlay').classList.remove('hidden');
+            } else {
+                document.getElementById('set-store-name').disabled = false;
+                document.getElementById('btn-lock-license').classList.remove('hidden');
+                document.getElementById('lock-overlay').classList.add('hidden');
+            }
+
+            if(appSettings.logo) { 
+                const lp = document.getElementById('admin-logo-preview');
+                const li = document.getElementById('admin-logo-icon');
+                if(lp) { lp.src = appSettings.logo; lp.classList.remove('hidden'); }
+                if(li) { li.classList.add('hidden'); }
+            }
+            
+            const cl = document.getElementById('settings-categories-list'); 
+            if(cl) {
+                cl.innerHTML=''; 
+                categories.forEach((cat, idx) => { cl.innerHTML += `<div class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[10px] font-bold flex items-center gap-2 border border-slate-200">${cat} <button onclick="deleteCategory(${idx})" class="text-slate-400 hover:text-rose-500 ml-1 transition"><i class="fa-solid fa-xmark"></i></button></div>`; });
+            }
+            
+            const pl = document.getElementById('settings-promos-list'); 
+            if(pl) {
+                pl.innerHTML = ''; 
+                appSettings.promos.forEach((p, i) => pl.innerHTML += `<li class="py-2 flex justify-between items-center"><span class="font-black text-slate-800">${p.code} <span class="text-brand-600 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded text-[10px] ml-2">-${p.discount}%</span></span><button onclick="delPromo(${i})" class="text-slate-400 hover:text-rose-500 transition"><i class="fa-solid fa-trash"></i></button></li>`);
+            }
+        }
+        function handleLogoUpload(e) { if(!e.target.files[0]) return; const r = new FileReader(); r.onload=ev=>{ appSettings.logo=ev.target.result; saveData(); applySettingsUI(); initApp(); alert("Logo mis à jour."); }; r.readAsDataURL(e.target.files[0]); }
+        function saveSettings() { 
+            // Anti-Pirate : On ignore la modification du nom si la licence est scellée
+            if(!appSettings.isLocked) {
+                appSettings.name = document.getElementById('set-store-name').value.trim();
+            }
+            appSettings.currency = document.getElementById('set-store-currency').value.trim();
+            appSettings.address = document.getElementById('set-store-address').value.trim();
+            appSettings.phone = document.getElementById('set-store-phone').value.trim();
+            appSettings.legal = document.getElementById('set-store-legal').value.trim();
+            appSettings.returnPolicy = document.getElementById('set-store-return').value.trim();
+            
+            saveData(); applySettingsUI(); initApp(); alert("Paramètres globaux enregistrés"); 
+            renderDashboard(); renderStock(); filterProducts(document.getElementById('search-input').value); renderCart(); renderCustomers(); 
+        }
+        
+        function lockLicence() {
+            if(!appSettings.name || appSettings.name.toUpperCase() === "SYLLA") {
+                return alert("Veuillez d'abord configurer le nom définitif de l'entreprise avant de sceller la licence.");
+            }
+            const primaryAdmin = users.find(u => u.id === 1);
+            if(!primaryAdmin || primaryAdmin.username === 'admin') {
+                return alert("Veuillez d'abord configurer l'identifiant et le nom de l'administrateur principal (ID: admin) avant de sceller la licence.");
+            }
+            if(confirm("ATTENTION : ACTION IRRÉVERSIBLE.\n\nLe nom de l'entreprise (" + appSettings.name + ") et le compte administrateur (" + primaryAdmin.fullname + ") seront définitivement verrouillés pour cette instance.\n\nÊtes-vous sûr ?")) {
+                let conf = prompt("Veuillez taper exactement 'VERROUILLER' pour confirmer :");
+                if(conf === 'VERROUILLER') {
+                    appSettings.isLocked = true;
+                    saveData();
+                    applySettingsUI();
+                    alert("Licence scellée avec succès. L'application est maintenant protégée.");
+                }
+            }
+        }
+
+        function masterUnlock() {
+            if(appSettings.isLocked) {
+                let pass = prompt("Accès système. Saisissez la clé Maître :");
+                if(pass === "SYLLA_DEV_UNLOCK") {
+                    appSettings.isLocked = false;
+                    saveData();
+                    applySettingsUI();
+                    alert("Licence déverrouillée avec succès (Mode Développeur).");
+                }
+            }
+        }
+
+        function addCategory() { const v = document.getElementById('new-category-name').value.trim(); if(v && !categories.includes(v)) { categories.push(v); document.getElementById('new-category-name').value=''; saveData(); applySettingsUI(); } }
+        function deleteCategory(i) { if(categories.length>1 && confirm("Supprimer cette catégorie ?")) { categories.splice(i, 1); saveData(); applySettingsUI(); } }
+        function addPromo() { const c = document.getElementById('new-promo-code').value.trim().toUpperCase(); const pct = parseInt(document.getElementById('new-promo-discount').value); const lim = parseInt(document.getElementById('new-promo-limit').value) || 0; if(c && pct>0 && pct<=100 && !appSettings.promos.find(x=>x.code===c)) { appSettings.promos.push({code: c, discount: pct, limit: lim, used: 0}); ['new-promo-code','new-promo-discount','new-promo-limit'].forEach(id=>document.getElementById(id).value=''); saveData(); applySettingsUI(); } }
+        function delPromo(i) { appSettings.promos.splice(i, 1); saveData(); applySettingsUI(); }
+
+        // --- GESTION UTILISATEURS ---
+        function renderUsers() { const ul = document.getElementById('settings-users-list'); if(!ul) return; ul.innerHTML=''; users.forEach((u) => { let rCls = u.role==='admin'?'bg-rose-100 text-rose-700':u.role==='manager'?'bg-action-100 text-action-700':'bg-brand-100 text-brand-700'; ul.innerHTML += `<li class="py-2.5 flex justify-between items-center border-b border-slate-100"><div class="flex flex-col"><span class="font-black text-slate-800 text-xs lowercase">${u.username}</span></div><div><span class="px-2 py-0.5 rounded text-[9px] font-black uppercase ${rCls} mr-3 border">${u.role} ${u.id===1 && appSettings.isLocked ? '<i class="fa-solid fa-lock text-[8px] ml-1"></i>' : ''}</span><button onclick="openUserModal(${u.id})" class="text-slate-400 hover:text-blue-500 mr-3 transition"><i class="fa-solid fa-pen"></i></button><button onclick="deleteUser(${u.id})" class="text-slate-400 hover:text-rose-500 transition"><i class="fa-solid fa-trash"></i></button></div></li>`; }); }
+        
+        function openUserModal(id=null) { 
+            const isLockedAdmin = (id === 1 && appSettings.isLocked);
+            document.getElementById('usr-username').disabled = isLockedAdmin;
+            document.getElementById('usr-fullname').disabled = isLockedAdmin;
+            document.getElementById('usr-role').disabled = isLockedAdmin;
+            document.getElementById('usr-lock-warning').classList.toggle('hidden', !isLockedAdmin);
+
+            if(id) { 
+                const u=users.find(x=>x.id===id); document.getElementById('usr-id').value=u.id; document.getElementById('usr-username').value=u.username; document.getElementById('usr-fullname').value=u.fullname||''; document.getElementById('usr-role').value=u.role; document.getElementById('usr-password').value=u.password; document.getElementById('user-modal-title').textContent="Modifier Utilisateur"; 
+            } else { 
+                ['usr-id','usr-username','usr-fullname','usr-password'].forEach(i=>document.getElementById(i).value=''); document.getElementById('usr-role').value='caissier'; document.getElementById('user-modal-title').textContent="Nouvel Utilisateur"; 
+            } 
+            document.getElementById('user-modal').classList.remove('hidden'); setTimeout(()=>document.getElementById('user-modal-content').classList.replace('scale-95','scale-100'), 10); 
+        }
+        function closeUserModal() { document.getElementById('user-modal-content').classList.replace('scale-100','scale-95'); setTimeout(()=>document.getElementById('user-modal').classList.add('hidden'), 200); }
+        
+        function saveUser() { 
+            const id=document.getElementById('usr-id').value; const u=document.getElementById('usr-username').value.trim().toLowerCase(); const f=document.getElementById('usr-fullname').value.trim(); const r=document.getElementById('usr-role').value; const p=document.getElementById('usr-password').value; 
+            if(!p || (!u && !(Number(id)===1 && appSettings.isLocked))) return alert("Identifiant et Mot de passe requis."); 
+            
+            if(id) { 
+                const ix=users.findIndex(x=>x.id==Number(id)); 
+                if(ix!==-1) {
+                    // Anti-Pirate: On ignore toute modif autre que le mot de passe pour l'Admin 1 si la licence est scellée
+                    if(Number(id) === 1 && appSettings.isLocked) {
+                        users[ix].password = p;
+                    } else {
+                        users[ix]={id:users[ix].id, username:u, fullname:f, role:r, password:p};
+                    }
+                }
+            } else { 
+                if(users.find(x=>x.username===u)) return alert("Identifiant existant."); 
+                users.push({id:Date.now(), username:u, fullname:f, role:r, password:p}); 
+            } 
+            saveData(); renderUsers(); closeUserModal(); 
+        }
+        function deleteUser(id) { 
+            if(Number(id) === 1) return alert("Action Interdite : Ce compte Administrateur (Créateur) ne peut jamais être supprimé."); 
+            if(confirm("Supprimer l'utilisateur ?")) { users=users.filter(u=>u.id!==Number(id)); saveData(); renderUsers(); } 
+        }
+
+        // --- BACKUP ---
+        function exportJSON() { const l=document.createElement("a"); l.setAttribute("href", "data:text/json;charset=utf-8,"+encodeURIComponent(JSON.stringify({users, products, sales, categories, customers, expenses, debtPayments, appSettings}))); l.setAttribute("download", `POS_Data_${new Date().toLocaleDateString('fr-FR').replace(/\//g,'-')}.json`); l.click(); }
+        
+        function importJSON(e) { 
+            if(!e.target.files[0]) return; const r=new FileReader(); 
+            r.onload=ev=>{ 
+                try{
+                    const d=JSON.parse(ev.target.result); 
+                    
+                    // BOUCLIER ANTI-PIRATAGE: Empêche la restauration d'écraser la licence scellée locale
+                    if(appSettings.isLocked) {
+                        if(d.appSettings) { d.appSettings.name = appSettings.name; d.appSettings.isLocked = true; }
+                        if(d.users) {
+                            const primaryLocal = users.find(u=>u.id===1);
+                            const primaryImport = d.users.find(u=>u.id===1);
+                            if(primaryImport && primaryLocal) {
+                                primaryImport.username = primaryLocal.username; primaryImport.fullname = primaryLocal.fullname; primaryImport.role = primaryLocal.role;
+                            }
+                        }
+                    }
+
+                    if(d.users)users=d.users; if(d.products)products=d.products; if(d.sales)sales=d.sales; if(d.categories)categories=d.categories; if(d.customers)customers=d.customers; if(d.expenses)expenses=d.expenses; if(d.debtPayments)debtPayments=d.debtPayments; if(d.appSettings)appSettings={...defaultSettings, ...d.appSettings}; 
+                    saveData(); alert("Restauration réussie ! L'application va redémarrer."); location.reload();
+                }catch(err){
+                    alert("Fichier Invalide ou corrompu.");
+                } 
+            }; 
+            r.readAsText(e.target.files[0]); 
+        }
+        
+        function factoryReset() { 
+            if(!currentUser || currentUser.role !== 'admin') return alert("Seul l'administrateur peut formater.");
+            if(prompt("Formatage d'usine ! Veuillez entrer votre mot de passe Administrateur pour confirmer :") === currentUser.password) { 
+                if(confirm("ATTENTION : TOUTES LES VENTES, PRODUITS ET DONNÉES SERONT DÉFINITIVEMENT EFFACÉS. Continuer ?")) { 
+                    
+                    let lockedData = null;
+                    if(appSettings.isLocked) {
+                        lockedData = {
+                            settings: { ...defaultSettings, name: appSettings.name, logo: appSettings.logo, isLocked: true },
+                            admin: users.find(u => u.id === 1)
+                        };
+                    }
+                    
+                    localStorage.clear(); 
+                    
+                    if(lockedData) {
+                        localStorage.setItem('pos_v4_settings', JSON.stringify(lockedData.settings));
+                        localStorage.setItem('pos_v4_users', JSON.stringify([lockedData.admin]));
+                    }
+                    
+                    location.reload(); 
+                } 
+            } else { 
+                alert("Mot de passe incorrect."); 
+            } 
+        }
+
+        // --- CAMERA SCANNER (FIABILISÉ AVEC FALLBACK MULTI-APPAREILS) ---
+        let html5QrCode = null; let currentScannerTarget = 'pos';
+        function startCameraScanner(target = 'pos') { 
+            currentScannerTarget = target; 
+            document.getElementById('scanner-modal').classList.remove('hidden'); 
+            
+            setTimeout(() => {
+                document.getElementById('scanner-modal-content').classList.replace('scale-95','scale-100');
+                if(!html5QrCode) {
+                    html5QrCode = new Html5Qrcode("qr-reader");
+                    const config = { fps: 15, qrbox: { width: 250, height: 150 } };
+                    
+                    // On tente la caméra arrière en priorité (Mobile/Tablette)
+                    html5QrCode.start({ facingMode: "environment" }, config, 
+                        (decodedText) => { onScanSuccess(decodedText); },
+                        (errorMessage) => { /* Ignore frame errors */ }
+                    ).catch((err) => {
+                        console.warn("Caméra arrière non trouvée, recherche des caméras disponibles...", err);
+                        // Fallback : Si échec (ex: PC Portable), on prend la première caméra disponible
+                        Html5Qrcode.getCameras().then(devices => {
+                            if (devices && devices.length) {
+                                html5QrCode.start(devices[0].id, config,
+                                    (decodedText) => { onScanSuccess(decodedText); },
+                                    (errorMessage) => { /* Ignore frame errors */ }
+                                ).catch(e => {
+                                    alert("Impossible d'accéder au flux de la caméra.");
+                                    stopCameraScanner();
+                                });
+                            } else {
+                                alert("Aucune caméra détectée sur cet appareil.");
+                                stopCameraScanner();
+                            }
+                        }).catch(e => {
+                            alert("Erreur lors de la détection des caméras.");
+                            stopCameraScanner();
+                        });
+                    });
+                }
+            }, 150);
+        }
+        
+        function stopCameraScanner() { 
+            document.getElementById('scanner-modal-content').classList.replace('scale-100','scale-95');
+            setTimeout(() => {
+                if(html5QrCode) { 
+                    html5QrCode.stop().then(() => {
+                        html5QrCode.clear();
+                        html5QrCode = null;
+                        document.getElementById('qr-reader').innerHTML = "Activation de la caméra...";
+                    }).catch(e => console.warn(e)); 
+                } 
+                document.getElementById('scanner-modal').classList.add('hidden'); 
+            }, 200);
+        }
+        
+        function onScanSuccess(txt) { 
+            stopCameraScanner(); 
+            if (currentScannerTarget === 'pos') { 
+                const inp = document.getElementById('search-input'); inp.value = txt; 
+                const m = products.find(p => p.ref.toLowerCase()===txt.toLowerCase() || p.name.toLowerCase()===txt.toLowerCase()); 
+                if(m) { addToCart(m.id); inp.value=''; filterProducts(''); } else filterProducts(txt); 
+            } else if (currentScannerTarget === 'product') { 
+                document.getElementById('prod-ref').value = txt; 
+                // Petite notification visuelle au lieu d'une alerte bloquante
+                alert("Code assigné : " + txt); 
+            } 
+        }
+
+        // --- GESTION GLOBALE LECTEUR CODE BARRE PHYSIQUE ET RACCOURCIS CLAVIER ---
+        let globalBarcodeBuffer = '';
+        let globalBarcodeTimer = null;
+
+        document.addEventListener('keydown', function(e) {
+            if(!currentUser || document.getElementById('login-screen').classList.contains('hidden') === false) return;
+            
+            const activeTag = document.activeElement.tagName.toLowerCase();
+            const isTypingInField = activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
+
+            // DÉTECTION SCANNER GLOBAL (Si on est sur la caisse)
+            if (!document.getElementById('view-pos').classList.contains('hidden')) {
+                // Si l'utilisateur a DÉJÀ cliqué dans la barre de recherche, la barre s'en occupe elle-même (handleSearchKey)
+                if(document.activeElement.id !== 'search-input') {
+                    if (e.key === 'Enter' && globalBarcodeBuffer.length >= 3) {
+                        e.preventDefault();
+                        const scannedRef = globalBarcodeBuffer.toLowerCase();
+                        const m = products.find(p => p.ref.toLowerCase() === scannedRef);
+                        if (m) {
+                            addToCart(m.id);
+                        } else {
+                            // Seulement si ça ressemble vraiment à un scan (plus de 5 caractères)
+                            if(globalBarcodeBuffer.length > 5) alert("Article non trouvé : " + globalBarcodeBuffer.toUpperCase());
+                        }
+                        globalBarcodeBuffer = '';
+                        clearTimeout(globalBarcodeTimer);
+                        return;
+                    }
+
+                    // Si c'est un caractère imprimable (1 seule lettre/chiffre), on l'ajoute au buffer
+                    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                        globalBarcodeBuffer += e.key;
+                        clearTimeout(globalBarcodeTimer);
+                        // Les scanners tapent très vite. Si rien n'est tapé pendant 50ms, c'est que c'est un humain, on vide le buffer.
+                        globalBarcodeTimer = setTimeout(() => {
+                            globalBarcodeBuffer = ''; 
+                        }, 50); 
+                    }
+                }
+            }
+
+            // RACCOURCIS CLAVIER
+            // F2: Recherche
+            if (e.key === 'F2') {
+                e.preventDefault();
+                switchView('view-pos');
+                document.getElementById('search-input').focus();
+            }
+            // F4: Encaisser
+            else if (e.key === 'F4') {
+                e.preventDefault();
+                if (!document.getElementById('view-pos').classList.contains('hidden') && cart.length > 0) {
+                    processPayment();
+                }
+            }
+            // F8 ou Echap: Vider (si pos actif)
+            else if (e.key === 'F8') {
+                e.preventDefault();
+                if (!document.getElementById('view-pos').classList.contains('hidden') && cart.length > 0) {
+                    promptClearCart();
+                }
+            }
+        });
+
+        const td = new Date().toISOString().split('T')[0];
+        document.getElementById('rep-start').value = td; document.getElementById('rep-end').value = td;
+        document.getElementById('exp-start').value = td; document.getElementById('exp-end').value = td;
+        initApp();
+    </script>
+</body>
+</html>
