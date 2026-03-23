@@ -38,6 +38,9 @@
         
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Ajout pour éviter le rebond de défilement (pull-to-refresh) sur mobile */
+        body { overscroll-behavior-y: none; }
 
         @media print {
             @page { margin: 0; }
@@ -51,7 +54,7 @@
         }
     </style>
 </head>
-<body class="bg-slate-100 h-screen overflow-hidden flex flex-col lg:flex-row text-slate-800 text-sm">
+<body class="bg-slate-100 h-[100dvh] overflow-hidden flex flex-col lg:flex-row text-slate-800 text-sm">
 
     <!-- ÉCRAN DE CONNEXION -->
     <div id="login-screen" class="fixed inset-0 bg-dark-900 z-[100] flex items-center justify-center backdrop-blur-md p-4 transition-opacity duration-300">
@@ -84,7 +87,7 @@
     </div>
 
     <!-- SIDEBAR NAVIGATION -->
-    <nav id="sidebar" class="hidden w-full lg:w-64 h-14 lg:h-full bg-dark-900 flex flex-row lg:flex-col z-50 border-r border-dark-800 flex-shrink-0 transition-all duration-300 order-2 lg:order-1">
+    <nav id="sidebar" class="hidden w-full lg:w-64 h-[70px] lg:h-full bg-dark-900 flex flex-row lg:flex-col z-[80] border-t lg:border-t-0 lg:border-r border-dark-800 flex-shrink-0 transition-all duration-300 order-2 lg:order-1">
         <div class="p-5 items-center gap-3 border-b border-dark-800 hidden lg:flex">
             <div class="w-10 h-10 bg-white rounded flex items-center justify-center overflow-hidden">
                 <img id="nav-logo-img" src="https://i.postimg.cc/pL1JwGq7/Design-sans-titre-(3).png" class="w-full h-full object-cover">
@@ -96,23 +99,23 @@
             </div>
         </div>
         
-        <div class="flex-1 flex flex-row lg:flex-col overflow-x-auto lg:overflow-y-auto py-2 lg:py-4 gap-1 lg:gap-2 px-2 lg:px-3 justify-around lg:justify-start items-center lg:items-stretch no-scrollbar">
+        <div class="flex-1 flex flex-row lg:flex-col overflow-x-auto lg:overflow-y-auto py-1 lg:py-4 gap-1 lg:gap-2 px-1 lg:px-3 justify-between lg:justify-start items-center lg:items-stretch no-scrollbar">
             <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1 px-3 mt-2 hidden lg:block">Ventes</p>
-            <button onclick="switchView('view-pos')" id="nav-pos" class="nav-btn flex lg:w-full items-center justify-center lg:justify-start gap-2 px-4 py-2 lg:py-2.5 rounded-lg text-white bg-brand-600 transition font-bold text-xs lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-cash-register lg:w-5 text-center"></i> <span class="hidden md:inline">Caisse</span></button>
-            <button onclick="switchView('view-customers')" id="nav-customers" class="nav-btn flex lg:w-full items-center justify-center lg:justify-start gap-2 px-4 py-2 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-xs lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-users lg:w-5 text-center"></i> <span class="hidden md:inline">Clients & Dettes</span></button>
+            <button onclick="switchView('view-pos')" id="nav-pos" class="nav-btn flex flex-col lg:flex-row lg:w-full items-center justify-center lg:justify-start gap-1 lg:gap-2 w-16 lg:w-auto h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-lg text-white bg-brand-600 transition font-bold text-[10px] lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-cash-register text-lg lg:text-base lg:w-5 text-center"></i> <span class="block lg:inline leading-none mt-1 lg:mt-0">Caisse</span></button>
+            <button onclick="switchView('view-customers')" id="nav-customers" class="nav-btn flex flex-col lg:flex-row lg:w-full items-center justify-center lg:justify-start gap-1 lg:gap-2 w-16 lg:w-auto h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-[10px] lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-users text-lg lg:text-base lg:w-5 text-center"></i> <span class="block lg:inline leading-none mt-1 lg:mt-0 truncate w-full text-center lg:text-left">Clients</span></button>
             
             <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1 px-3 mt-4 hidden lg:block admin-manager-only">Gestion</p>
-            <button onclick="switchView('view-stock')" id="nav-stock" class="nav-btn admin-manager-only flex lg:w-full items-center justify-center lg:justify-start gap-2 px-4 py-2 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-xs lg:text-sm relative active:scale-95 lg:active:scale-100">
-                <i class="fa-solid fa-boxes-stacked lg:w-5 text-center"></i> <span class="hidden md:inline">Inventaire</span>
+            <button onclick="switchView('view-stock')" id="nav-stock" class="nav-btn admin-manager-only flex flex-col lg:flex-row lg:w-full items-center justify-center lg:justify-start gap-1 lg:gap-2 w-16 lg:w-auto h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-[10px] lg:text-sm relative active:scale-95 lg:active:scale-100">
+                <i class="fa-solid fa-boxes-stacked text-lg lg:text-base lg:w-5 text-center"></i> <span class="block lg:inline leading-none mt-1 lg:mt-0 truncate w-full text-center lg:text-left">Stock</span>
                 <span id="stock-alert-badge" class="absolute top-1 right-1 lg:relative lg:ml-auto bg-action-500 text-white text-[9px] px-1.5 py-0.5 rounded-full hidden">0</span>
             </button>
-            <button onclick="switchView('view-expenses')" id="nav-expenses" class="nav-btn admin-manager-only flex lg:w-full items-center justify-center lg:justify-start gap-2 px-4 py-2 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-xs lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-file-invoice-dollar lg:w-5 text-center"></i> <span class="hidden md:inline">Dépenses</span></button>
+            <button onclick="switchView('view-expenses')" id="nav-expenses" class="nav-btn admin-manager-only flex flex-col lg:flex-row lg:w-full items-center justify-center lg:justify-start gap-1 lg:gap-2 w-16 lg:w-auto h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-[10px] lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-file-invoice-dollar text-lg lg:text-base lg:w-5 text-center"></i> <span class="block lg:inline leading-none mt-1 lg:mt-0 truncate w-full text-center lg:text-left">Dépenses</span></button>
             
             <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1 px-3 mt-4 hidden lg:block admin-only">Direction</p>
-            <button onclick="switchView('view-dashboard')" id="nav-dashboard" class="nav-btn admin-only flex lg:w-full items-center justify-center lg:justify-start gap-2 px-4 py-2 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-xs lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-chart-line lg:w-5 text-center"></i> <span class="hidden md:inline">Rapports</span></button>
-            <button onclick="switchView('view-settings')" id="nav-settings" class="nav-btn admin-only flex lg:w-full items-center justify-center lg:justify-start gap-2 px-4 py-2 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-xs lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-gear lg:w-5 text-center"></i> <span class="hidden md:inline">Paramètres</span></button>
+            <button onclick="switchView('view-dashboard')" id="nav-dashboard" class="nav-btn admin-only flex flex-col lg:flex-row lg:w-full items-center justify-center lg:justify-start gap-1 lg:gap-2 w-16 lg:w-auto h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-[10px] lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-chart-line text-lg lg:text-base lg:w-5 text-center"></i> <span class="block lg:inline leading-none mt-1 lg:mt-0 truncate w-full text-center lg:text-left">Rapports</span></button>
+            <button onclick="switchView('view-settings')" id="nav-settings" class="nav-btn admin-only flex flex-col lg:flex-row lg:w-full items-center justify-center lg:justify-start gap-1 lg:gap-2 w-16 lg:w-auto h-full lg:h-auto lg:px-4 lg:py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition font-bold text-[10px] lg:text-sm active:scale-95 lg:active:scale-100"><i class="fa-solid fa-gear text-lg lg:text-base lg:w-5 text-center"></i> <span class="block lg:inline leading-none mt-1 lg:mt-0 truncate w-full text-center lg:text-left">Réglages</span></button>
             
-            <button onclick="logout()" class="lg:hidden flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-rose-500 transition font-bold text-xs"><i class="fa-solid fa-power-off"></i></button>
+            <button onclick="logout()" class="lg:hidden flex flex-col items-center justify-center gap-1 w-16 h-full rounded-lg text-slate-400 hover:text-rose-500 transition font-bold text-[10px] active:scale-95"><i class="fa-solid fa-power-off text-lg"></i> <span class="block leading-none mt-1">Sortir</span></button>
         </div>
         
         <div class="p-4 border-t border-dark-800 hidden lg:block">
@@ -134,11 +137,11 @@
         <div id="view-pos" class="flex flex-1 h-full w-full relative overflow-hidden">
             <!-- Catalogue -->
             <div class="w-full lg:w-2/3 h-full flex flex-col bg-white relative z-0 border-r border-slate-200">
-                <header class="px-4 py-3 flex justify-between items-center border-b border-slate-200 bg-white z-10 shadow-sm">
-                    <div class="hidden md:block">
+                <header class="px-3 md:px-4 py-2 md:py-3 flex justify-between items-center border-b border-slate-200 bg-white z-10 shadow-sm gap-2">
+                    <div class="hidden lg:block">
                         <h2 class="text-lg font-black text-slate-800 uppercase tracking-tight flex items-center gap-2" id="header-caisse-name">Caisse Principale</h2>
                     </div>
-                    <div class="relative w-full md:w-2/3 flex gap-2">
+                    <div class="relative w-full lg:w-2/3 flex gap-2">
                         <div class="relative flex-1">
                             <i class="fa-solid fa-barcode absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
                             <input type="text" id="search-input" onkeypress="handleSearchKey(event)" oninput="filterProducts(this.value)" placeholder="Scanner ou rechercher..." class="w-full pl-9 pr-3 py-2.5 bg-slate-100 border border-slate-200 rounded-lg focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 outline-none font-bold transition text-sm">
@@ -147,26 +150,26 @@
                                 <span class="bg-slate-200 text-slate-500 text-[9px] px-1.5 py-0.5 rounded font-bold border border-slate-300" title="Raccourci Encaisser">F4</span>
                             </div>
                         </div>
-                        <button onclick="startCameraScanner('pos')" class="bg-slate-800 text-white px-4 rounded-lg hover:bg-slate-700 transition flex items-center justify-center shadow-sm active:scale-95"><i class="fa-solid fa-camera"></i></button>
+                        <button onclick="startCameraScanner('pos')" class="bg-slate-800 text-white px-4 rounded-lg hover:bg-slate-700 transition flex items-center justify-center shadow-sm active:scale-95 shrink-0"><i class="fa-solid fa-camera"></i></button>
                     </div>
                 </header>
 
-                <div id="categories-container" class="px-4 py-2.5 flex gap-2 overflow-x-auto bg-slate-50 border-b border-slate-200 no-scrollbar shadow-inner z-0"></div>
-                <div class="flex-1 p-3 overflow-y-auto bg-slate-100/50 pb-24 lg:pb-3">
-                    <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-5 gap-3" id="products-grid"></div>
+                <div id="categories-container" class="px-2 md:px-4 py-2 flex gap-2 overflow-x-auto bg-slate-50 border-b border-slate-200 no-scrollbar shadow-inner z-0"></div>
+                <div class="flex-1 p-2 md:p-3 overflow-y-auto bg-slate-100/50 pb-24 lg:pb-3 custom-scrollbar">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 md:gap-3" id="products-grid"></div>
                 </div>
 
-                <button onclick="toggleMobileCart()" class="lg:hidden absolute bottom-6 right-6 bg-brand-600 text-white h-14 px-6 rounded-full shadow-[0_8px_30px_rgb(0,0,0,0.2)] z-40 flex items-center gap-3 font-black text-lg active:scale-95 border-2 border-white transition-transform">
+                <button onclick="toggleMobileCart()" class="lg:hidden absolute bottom-4 right-4 bg-brand-600 text-white h-14 px-5 rounded-full shadow-[0_8px_30px_rgb(37,99,235,0.4)] z-[40] flex items-center gap-3 font-black text-lg active:scale-95 border-2 border-white transition-transform">
                     <i class="fa-solid fa-basket-shopping"></i> <span id="mobile-cart-total">0 F</span>
                     <div id="mobile-cart-badge" class="absolute -top-2 -right-2 bg-action-500 text-[11px] w-6 h-6 rounded-full flex items-center justify-center border-2 border-white hidden">0</div>
                 </button>
             </div>
 
             <!-- Caisse / Panier -->
-            <div id="cart-panel" class="fixed inset-0 top-0 left-0 w-full h-full bg-white flex flex-col z-[60] transform translate-y-full transition-transform duration-300 lg:relative lg:translate-y-0 lg:w-1/3 shadow-2xl lg:shadow-none">
-                <div class="lg:hidden px-4 py-3 bg-slate-800 text-white flex justify-between items-center">
-                    <h2 class="font-black uppercase flex items-center gap-2"><i class="fa-solid fa-basket-shopping text-brand-400"></i> Panier actuel</h2>
-                    <button onclick="toggleMobileCart()" class="p-2 bg-slate-700 rounded-lg"><i class="fa-solid fa-chevron-down"></i></button>
+            <div id="cart-panel" class="fixed inset-0 top-0 left-0 w-full h-[100dvh] bg-white flex flex-col z-[90] transform translate-y-full transition-transform duration-300 lg:relative lg:translate-y-0 lg:w-1/3 lg:h-full shadow-2xl lg:shadow-none">
+                <div class="lg:hidden px-4 py-4 bg-slate-800 text-white flex justify-between items-center shadow-md z-10">
+                    <h2 class="font-black uppercase flex items-center gap-2 text-lg"><i class="fa-solid fa-basket-shopping text-brand-400"></i> Panier actuel</h2>
+                    <button onclick="toggleMobileCart()" class="w-10 h-10 bg-slate-700 hover:bg-slate-600 rounded-full flex items-center justify-center transition active:scale-95"><i class="fa-solid fa-chevron-down text-xl"></i></button>
                 </div>
 
                 <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
@@ -203,11 +206,11 @@
                         <div class="flex justify-between text-2xl font-black text-slate-900 border-t border-slate-200 pt-2 mt-1"><span>TOTAL</span><span id="total">0 F</span></div>
                     </div>
 
-                    <div class="grid grid-cols-4 gap-2 mb-3">
-                        <button id="btn-pay-especes" onclick="selectPaymentMethod('especes')" class="border-2 border-brand-500 bg-brand-50 text-brand-700 py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase"><i class="fa-solid fa-money-bill-wave mb-1 text-base"></i> Espèces</button>
-                        <button id="btn-pay-mobile" onclick="selectPaymentMethod('mobile')" class="border border-slate-200 text-slate-600 hover:bg-slate-100 py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase"><i class="fa-solid fa-mobile-screen mb-1 text-base text-action-500"></i> Mobile</button>
-                        <button id="btn-pay-carte" onclick="selectPaymentMethod('carte')" class="border border-slate-200 text-slate-600 hover:bg-slate-100 py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase"><i class="fa-regular fa-credit-card mb-1 text-base text-slate-500"></i> Carte</button>
-                        <button id="btn-pay-credit" onclick="selectPaymentMethod('credit')" class="border border-slate-200 text-slate-600 hover:bg-slate-100 py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase"><i class="fa-solid fa-hand-holding-dollar mb-1 text-base text-rose-500"></i> À Crédit</button>
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
+                        <button id="btn-pay-especes" onclick="selectPaymentMethod('especes')" class="border-2 border-brand-500 bg-brand-50 text-brand-700 py-3 lg:py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase"><i class="fa-solid fa-money-bill-wave mb-1 text-xl lg:text-base"></i> Espèces</button>
+                        <button id="btn-pay-mobile" onclick="selectPaymentMethod('mobile')" class="border border-slate-200 text-slate-600 hover:bg-slate-100 py-3 lg:py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase"><i class="fa-solid fa-mobile-screen mb-1 text-xl lg:text-base text-action-500"></i> Mobile</button>
+                        <button id="btn-pay-carte" onclick="selectPaymentMethod('carte')" class="border border-slate-200 text-slate-600 hover:bg-slate-100 py-3 lg:py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase"><i class="fa-regular fa-credit-card mb-1 text-xl lg:text-base text-slate-500"></i> Carte</button>
+                        <button id="btn-pay-credit" onclick="selectPaymentMethod('credit')" class="border border-slate-200 text-slate-600 hover:bg-slate-100 py-3 lg:py-2 rounded-lg font-bold flex flex-col items-center justify-center transition active:scale-95 text-[10px] uppercase"><i class="fa-solid fa-hand-holding-dollar mb-1 text-xl lg:text-base text-rose-500"></i> À Crédit</button>
                     </div>
                     <button onclick="processPayment()" id="pay-button" class="w-full bg-money-500 hover:bg-money-600 text-white text-lg font-black py-4 rounded-xl shadow-[0_4px_15px_rgb(16,185,129,0.3)] transition active:scale-95 disabled:bg-slate-300 disabled:shadow-none uppercase tracking-widest flex items-center justify-center gap-2" disabled>
                         Encaisser <i class="fa-solid fa-arrow-right"></i>
@@ -422,19 +425,19 @@
     <!-- ================= MODALES COMMUNES ================= -->
     
     <!-- MODALE ARTICLE -->
-    <div id="product-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeProductModal()">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg transform scale-95 transition-transform duration-300" id="product-modal-content">
-            <div class="bg-slate-800 px-6 py-4 flex justify-between items-center text-white rounded-t-2xl"><h3 class="font-black uppercase tracking-wider" id="product-modal-title">Article</h3><button onclick="closeProductModal()"><i class="fa-solid fa-xmark text-xl hover:text-rose-400 transition"></i></button></div>
-            <div class="p-6 flex flex-col gap-4 text-xs font-bold text-slate-700 max-h-[80vh] overflow-y-auto">
+    <div id="product-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[100] flex items-center justify-center p-2 md:p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeProductModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg transform scale-95 transition-transform duration-300 flex flex-col max-h-[95dvh]" id="product-modal-content">
+            <div class="bg-slate-800 px-4 md:px-6 py-4 flex justify-between items-center text-white rounded-t-2xl flex-shrink-0"><h3 class="font-black uppercase tracking-wider text-sm md:text-base" id="product-modal-title">Article</h3><button onclick="closeProductModal()"><i class="fa-solid fa-xmark text-xl hover:text-rose-400 transition"></i></button></div>
+            <div class="p-4 md:p-6 flex flex-col gap-4 text-xs font-bold text-slate-700 overflow-y-auto custom-scrollbar">
                 <input type="hidden" id="prod-id">
                 <div class="flex flex-col sm:flex-row gap-4">
-                    <div class="w-24 h-24 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 flex flex-col items-center justify-center cursor-pointer mx-auto sm:mx-0 overflow-hidden hover:bg-slate-100 transition" onclick="document.getElementById('prod-img').click()">
+                    <div class="w-24 h-24 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 flex flex-col items-center justify-center cursor-pointer mx-auto sm:mx-0 overflow-hidden hover:bg-slate-100 transition flex-shrink-0" onclick="document.getElementById('prod-img').click()">
                         <img id="prod-img-preview" class="w-full h-full object-cover hidden">
                         <i class="fa-solid fa-camera text-slate-400 text-2xl mb-1" id="prod-img-icon"></i>
                         <input type="file" id="prod-img" accept="image/*" class="hidden" onchange="handleProductImage(event)">
                     </div>
                     <div class="flex-1 space-y-3">
-                        <div><label class="block mb-1 text-slate-500">Référence</label><div class="flex gap-2"><input type="text" id="prod-ref" class="w-full p-2.5 border rounded-lg uppercase font-mono outline-none focus:border-brand-500 transition"><button onclick="startCameraScanner('product')" class="bg-slate-800 text-white px-4 rounded-lg transition active:scale-95"><i class="fa-solid fa-barcode"></i></button></div></div>
+                        <div><label class="block mb-1 text-slate-500">Référence</label><div class="flex gap-2"><input type="text" id="prod-ref" class="w-full p-2.5 border rounded-lg uppercase font-mono outline-none focus:border-brand-500 transition"><button onclick="startCameraScanner('product')" class="bg-slate-800 text-white px-4 rounded-lg transition active:scale-95 shrink-0"><i class="fa-solid fa-barcode"></i></button></div></div>
                         <div><label class="block mb-1 text-slate-500">Catégorie</label><select id="prod-cat" class="w-full p-2.5 border rounded-lg cursor-pointer outline-none focus:border-brand-500 transition"></select></div>
                     </div>
                 </div>
@@ -450,16 +453,16 @@
                         <div><label class="block text-[10px] uppercase mb-1 text-action-600">Alerte (Seuil)</label><input type="number" id="prod-alert" class="w-full p-2.5 border border-action-200 bg-action-50 text-action-700 rounded-lg text-center font-black outline-none focus:border-action-500 transition" value="5"></div>
                     </div>
                 </div>
-                <button onclick="saveProduct()" class="w-full bg-brand-600 text-white py-3.5 rounded-lg mt-2 uppercase font-black hover:bg-brand-700 transition active:scale-95 shadow-md">Enregistrer l'article</button>
+                <button onclick="saveProduct()" class="w-full bg-brand-600 text-white py-3.5 rounded-lg mt-2 uppercase font-black hover:bg-brand-700 transition active:scale-95 shadow-md flex-shrink-0">Enregistrer l'article</button>
             </div>
         </div>
     </div>
 
     <!-- MODALE CLIENT -->
-    <div id="customer-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeCustomerModal()">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm transform scale-95 transition-transform duration-300" id="customer-modal-content">
-            <div class="bg-brand-600 px-5 py-4 flex justify-between items-center text-white rounded-t-2xl"><h3 class="font-black uppercase tracking-wider" id="customer-modal-title">Client</h3><button onclick="closeCustomerModal()"><i class="fa-solid fa-xmark text-lg hover:text-rose-300 transition"></i></button></div>
-            <div class="p-5 space-y-4 text-xs font-bold text-slate-700">
+    <div id="customer-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[100] flex items-center justify-center p-2 md:p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeCustomerModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm transform scale-95 transition-transform duration-300 flex flex-col max-h-[95dvh]" id="customer-modal-content">
+            <div class="bg-brand-600 px-4 md:px-5 py-4 flex justify-between items-center text-white rounded-t-2xl flex-shrink-0"><h3 class="font-black uppercase tracking-wider text-sm md:text-base" id="customer-modal-title">Client</h3><button onclick="closeCustomerModal()"><i class="fa-solid fa-xmark text-lg hover:text-rose-300 transition"></i></button></div>
+            <div class="p-4 md:p-5 space-y-4 text-xs font-bold text-slate-700 overflow-y-auto custom-scrollbar">
                 <input type="hidden" id="cust-id">
                 <div id="cust-info-section">
                     <div class="mb-3"><label class="block mb-1">Nom Complet *</label><input type="text" id="cust-name" class="w-full p-3 border rounded-lg uppercase outline-none focus:border-brand-500 transition"></div>
@@ -484,34 +487,36 @@
     </div>
 
     <!-- MODALE PROVIDER MOBILE MONEY -->
-    <div id="mobile-provider-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[110] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeMobileModal()">
-        <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm transform scale-95 transition-transform duration-300" id="mobile-provider-content">
-            <h3 class="text-lg font-black text-slate-800 mb-5 text-center uppercase"><i class="fa-solid fa-mobile-screen text-action-500 mr-2"></i>Paiement Mobile</h3>
-            <div class="grid grid-cols-2 gap-3 mb-6">
-                <button onclick="confirmPayment('Wave')" class="bg-[#1E3A8A] hover:bg-blue-800 text-white font-bold py-4 rounded-xl flex flex-col items-center gap-1 transition active:scale-95 shadow-md"><i class="fa-solid fa-water text-xl"></i> <span class="text-[10px] uppercase">Wave</span></button>
-                <button onclick="confirmPayment('Orange Money')" class="bg-[#FF7900] hover:bg-orange-600 text-white font-bold py-4 rounded-xl flex flex-col items-center gap-1 transition active:scale-95 shadow-md"><i class="fa-solid fa-square-full text-xl"></i> <span class="text-[10px] uppercase">Orange M.</span></button>
-                <button onclick="confirmPayment('MTN Money')" class="bg-[#FFCC00] hover:bg-yellow-500 text-slate-900 font-bold py-4 rounded-xl flex flex-col items-center gap-1 transition active:scale-95 shadow-md"><i class="fa-solid fa-circle text-xl"></i> <span class="text-[10px] uppercase">MTN MoMo</span></button>
-                <button onclick="confirmPayment('Moov Money')" class="bg-[#005C9E] hover:bg-blue-700 text-white font-bold py-4 rounded-xl flex flex-col items-center gap-1 transition active:scale-95 shadow-md"><i class="fa-solid fa-globe text-xl"></i> <span class="text-[10px] uppercase">Moov</span></button>
+    <div id="mobile-provider-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[110] flex items-center justify-center p-2 md:p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeMobileModal()">
+        <div class="bg-white rounded-2xl shadow-2xl p-4 md:p-6 w-full max-w-sm transform scale-95 transition-transform duration-300 flex flex-col max-h-[95dvh]" id="mobile-provider-content">
+            <h3 class="text-base md:text-lg font-black text-slate-800 mb-4 md:mb-5 text-center uppercase flex-shrink-0"><i class="fa-solid fa-mobile-screen text-action-500 mr-2"></i>Paiement Mobile</h3>
+            <div class="grid grid-cols-2 gap-2 md:gap-3 mb-4 md:mb-6 overflow-y-auto custom-scrollbar p-1">
+                <button onclick="confirmPayment('Wave')" class="bg-[#1E3A8A] hover:bg-blue-800 text-white font-bold py-3 md:py-4 rounded-xl flex flex-col items-center gap-1 transition active:scale-95 shadow-md"><i class="fa-solid fa-water text-xl"></i> <span class="text-[10px] uppercase">Wave</span></button>
+                <button onclick="confirmPayment('Orange Money')" class="bg-[#FF7900] hover:bg-orange-600 text-white font-bold py-3 md:py-4 rounded-xl flex flex-col items-center gap-1 transition active:scale-95 shadow-md"><i class="fa-solid fa-square-full text-xl"></i> <span class="text-[10px] uppercase">Orange M.</span></button>
+                <button onclick="confirmPayment('MTN Money')" class="bg-[#FFCC00] hover:bg-yellow-500 text-slate-900 font-bold py-3 md:py-4 rounded-xl flex flex-col items-center gap-1 transition active:scale-95 shadow-md"><i class="fa-solid fa-circle text-xl"></i> <span class="text-[10px] uppercase">MTN MoMo</span></button>
+                <button onclick="confirmPayment('Moov Money')" class="bg-[#005C9E] hover:bg-blue-700 text-white font-bold py-3 md:py-4 rounded-xl flex flex-col items-center gap-1 transition active:scale-95 shadow-md"><i class="fa-solid fa-globe text-xl"></i> <span class="text-[10px] uppercase">Moov</span></button>
                 <button onclick="confirmPayment('Carte Bancaire')" class="col-span-2 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition active:scale-95 shadow-md"><i class="fa-solid fa-credit-card"></i> Autre / Carte Bancaire</button>
             </div>
-            <button onclick="closeMobileModal()" class="w-full bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold py-3 rounded-xl uppercase text-xs transition active:scale-95">Annuler</button>
+            <button onclick="closeMobileModal()" class="w-full bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold py-3 rounded-xl uppercase text-xs transition active:scale-95 flex-shrink-0">Annuler</button>
         </div>
     </div>
 
     <!-- MODALE ESPÈCES -->
-    <div id="cash-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[110] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeCash()">
-        <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm transform scale-95 transition-transform duration-300" id="cash-modal-content">
-            <h3 class="text-xl font-black text-slate-800 mb-4 text-center uppercase"><i class="fa-solid fa-money-bill-wave text-money-500 mr-2"></i>Espèces</h3>
-            <div class="bg-slate-50 p-4 rounded-xl mb-4 text-center border border-slate-200"><span class="block text-slate-500 text-[10px] font-bold mb-1">MONTANT À PAYER</span><span id="cash-modal-total" class="text-3xl font-black text-brand-600">0 F</span></div>
-            <input type="number" id="cash-given" oninput="calcChange()" onkeypress="if(event.key === 'Enter') validCash()" class="w-full text-center text-3xl font-black p-3 border-2 border-slate-300 rounded-xl focus:border-money-500 outline-none mb-3 text-slate-800 transition" placeholder="Reçu">
-            <div class="grid grid-cols-4 gap-2 mb-4">
-                <button onclick="addC(1000)" class="bg-slate-100 font-bold py-2 rounded-lg text-[10px] border border-slate-200 hover:bg-slate-200 transition active:scale-95">+1K</button>
-                <button onclick="addC(2000)" class="bg-slate-100 font-bold py-2 rounded-lg text-[10px] border border-slate-200 hover:bg-slate-200 transition active:scale-95">+2K</button>
-                <button onclick="addC(5000)" class="bg-slate-100 font-bold py-2 rounded-lg text-[10px] border border-slate-200 hover:bg-slate-200 transition active:scale-95">+5K</button>
-                <button onclick="addC(10000)" class="bg-slate-100 font-bold py-2 rounded-lg text-[10px] border border-slate-200 hover:bg-slate-200 transition active:scale-95">+10K</button>
+    <div id="cash-modal" class="fixed inset-0 bg-dark-900/80 hidden z-[110] flex items-center justify-center p-2 md:p-4 backdrop-blur-sm transition-opacity duration-300" onclick="if(event.target===this) closeCash()">
+        <div class="bg-white rounded-2xl shadow-2xl p-4 md:p-6 w-full max-w-sm transform scale-95 transition-transform duration-300 flex flex-col max-h-[95dvh]" id="cash-modal-content">
+            <h3 class="text-lg md:text-xl font-black text-slate-800 mb-3 md:mb-4 text-center uppercase flex-shrink-0"><i class="fa-solid fa-money-bill-wave text-money-500 mr-2"></i>Espèces</h3>
+            <div class="overflow-y-auto custom-scrollbar p-1">
+                <div class="bg-slate-50 p-3 md:p-4 rounded-xl mb-3 md:mb-4 text-center border border-slate-200"><span class="block text-slate-500 text-[10px] font-bold mb-1">MONTANT À PAYER</span><span id="cash-modal-total" class="text-2xl md:text-3xl font-black text-brand-600">0 F</span></div>
+                <input type="number" id="cash-given" oninput="calcChange()" onkeypress="if(event.key === 'Enter') validCash()" class="w-full text-center text-2xl md:text-3xl font-black p-3 border-2 border-slate-300 rounded-xl focus:border-money-500 outline-none mb-3 text-slate-800 transition" placeholder="Reçu">
+                <div class="grid grid-cols-4 gap-2 mb-3 md:mb-4">
+                    <button onclick="addC(1000)" class="bg-slate-100 font-bold py-2 md:py-3 rounded-lg text-[10px] border border-slate-200 hover:bg-slate-200 transition active:scale-95">+1K</button>
+                    <button onclick="addC(2000)" class="bg-slate-100 font-bold py-2 md:py-3 rounded-lg text-[10px] border border-slate-200 hover:bg-slate-200 transition active:scale-95">+2K</button>
+                    <button onclick="addC(5000)" class="bg-slate-100 font-bold py-2 md:py-3 rounded-lg text-[10px] border border-slate-200 hover:bg-slate-200 transition active:scale-95">+5K</button>
+                    <button onclick="addC(10000)" class="bg-slate-100 font-bold py-2 md:py-3 rounded-lg text-[10px] border border-slate-200 hover:bg-slate-200 transition active:scale-95">+10K</button>
+                </div>
+                <div class="flex justify-between items-center mb-4 md:mb-6 py-2 border-t border-b border-slate-100"><span class="font-bold text-slate-500 text-xs">MONNAIE</span><span id="cash-change" class="text-lg md:text-xl font-black text-slate-300">0 F</span></div>
             </div>
-            <div class="flex justify-between items-center mb-6 py-2 border-t border-b border-slate-100"><span class="font-bold text-slate-500 text-xs">MONNAIE</span><span id="cash-change" class="text-xl font-black text-slate-300">0 F</span></div>
-            <div class="flex gap-2">
+            <div class="flex gap-2 flex-shrink-0">
                 <button onclick="closeCash()" class="w-1/3 bg-slate-200 text-slate-700 font-bold py-3 rounded-xl uppercase text-[10px] hover:bg-slate-300 transition active:scale-95">Annuler</button>
                 <button id="btn-val-cash" onclick="validCash()" class="flex-1 bg-money-500 hover:bg-money-600 text-white font-black py-3 rounded-xl uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed transition active:scale-95 shadow-md" disabled>Valider</button>
             </div>
@@ -750,7 +755,7 @@
                 const s = p.manageStock===false?'∞':p.stock; let c = 'text-slate-500 bg-white border-slate-200';
                 if(p.manageStock!==false) { if(p.stock<=0) c = 'text-rose-600 bg-rose-50 border-rose-200'; else if(p.stock<=p.alertThreshold) c = 'text-action-600 bg-action-50 border-action-200'; }
                 const img = p.image || "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=150&q=80";
-                g.innerHTML+=`<div onclick="addToCart(${p.id})" class="bg-white rounded-xl border border-slate-200 cursor-pointer hover:border-brand-500 hover:shadow-lg flex flex-col active:scale-95 h-36 lg:h-44 relative overflow-hidden transition-all"><div class="h-20 lg:h-24 w-full bg-slate-50 flex items-center justify-center p-2"><img src="${img}" class="max-h-full object-cover rounded mix-blend-multiply"></div><div class="absolute top-2 right-2 px-1.5 py-0.5 rounded text-[9px] font-black border shadow-sm ${c}">${s}</div><div class="p-2 lg:p-3 border-t border-slate-100 flex-1 flex flex-col justify-between"><h3 class="font-bold text-[10px] lg:text-xs leading-tight line-clamp-2 text-slate-700">${p.name}</h3><p class="text-brand-600 font-black text-right text-xs lg:text-sm">${formatMoney(p.price)}</p></div></div>`;
+                g.innerHTML+=`<div onclick="addToCart(${p.id})" class="bg-white rounded-xl border border-slate-200 cursor-pointer hover:border-brand-500 hover:shadow-lg flex flex-col active:scale-95 h-36 md:h-44 relative overflow-hidden transition-all"><div class="h-16 md:h-24 w-full bg-slate-50 flex items-center justify-center p-2"><img src="${img}" class="max-h-full object-cover rounded mix-blend-multiply"></div><div class="absolute top-1.5 right-1.5 md:top-2 md:right-2 px-1.5 py-0.5 rounded text-[9px] font-black border shadow-sm ${c}">${s}</div><div class="p-2 md:p-3 border-t border-slate-100 flex-1 flex flex-col justify-between"><h3 class="font-bold text-[10px] md:text-xs leading-tight line-clamp-2 text-slate-700">${p.name}</h3><p class="text-brand-600 font-black text-right text-xs md:text-sm mt-1">${formatMoney(p.price)}</p></div></div>`;
             });
         }
 
@@ -861,7 +866,7 @@
                 const sDisp = p.manageStock === false ? '∞' : p.stock; let sCls = 'text-slate-700'; let aMsg = '-';
                 if(p.manageStock !== false) { totalVal += (p.buyPrice||0) * Math.max(0, p.stock); if(p.stock <= 0) { sCls = 'text-rose-600 font-black'; aMsg = '<span class="bg-rose-100 text-rose-700 px-2 py-1 rounded text-[9px] font-bold">RUPTURE</span>'; } else if(p.stock <= p.alertThreshold) { sCls = 'text-action-600 font-black'; aMsg = '<span class="bg-action-100 text-action-700 px-2 py-1 rounded text-[9px] font-bold">FAIBLE</span>'; } else { aMsg = '<span class="text-money-500"><i class="fa-solid fa-check"></i></span>'; } }
                 const img = p.image || "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=150&q=80";
-                tb.innerHTML+=`<tr class="border-b border-slate-100 hover:bg-slate-50 transition"><td class="p-3 font-mono text-[10px] md:text-xs text-slate-500 font-bold flex items-center gap-3"><div class="w-8 h-8 bg-white border border-slate-200 rounded p-0.5 flex-shrink-0"><img src="${img}" class="w-full h-full object-cover"></div>${p.ref}</td><td class="p-3 font-bold text-slate-800">${p.name}</td><td class="p-3 text-[10px] text-brand-600 uppercase font-bold">${p.category}</td><td class="p-3 text-right font-semibold text-slate-500">${formatMoney(p.buyPrice||0)}</td><td class="p-3 text-right font-black text-slate-800">${formatMoney(p.price)}</td><td class="p-3 text-center ${sCls} text-sm">${sDisp}</td><td class="p-3 text-center">${aMsg}</td><td class="p-3 text-center"><button onclick="openProductModal(${p.id})" class="text-blue-500 hover:text-blue-700 mr-3 transition"><i class="fa-solid fa-pen"></i></button><button onclick="deleteProduct(${p.id})" class="text-rose-500 hover:text-rose-700 transition"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+                tb.innerHTML+=`<tr class="border-b border-slate-100 hover:bg-slate-50 transition"><td class="p-2 md:p-3 font-mono text-[10px] md:text-xs text-slate-500 font-bold flex items-center gap-2 md:gap-3"><div class="w-6 h-6 md:w-8 md:h-8 bg-white border border-slate-200 rounded p-0.5 flex-shrink-0"><img src="${img}" class="w-full h-full object-cover"></div><span class="truncate w-16 md:w-auto">${p.ref}</span></td><td class="p-2 md:p-3 font-bold text-slate-800 text-[10px] md:text-sm">${p.name}</td><td class="p-2 md:p-3 text-[9px] md:text-[10px] text-brand-600 uppercase font-bold">${p.category}</td><td class="p-2 md:p-3 text-right font-semibold text-slate-500 text-[10px] md:text-sm">${formatMoney(p.buyPrice||0)}</td><td class="p-2 md:p-3 text-right font-black text-slate-800 text-[10px] md:text-sm">${formatMoney(p.price)}</td><td class="p-2 md:p-3 text-center ${sCls} text-xs md:text-sm">${sDisp}</td><td class="p-2 md:p-3 text-center hidden md:table-cell">${aMsg}</td><td class="p-2 md:p-3 text-center whitespace-nowrap"><button onclick="openProductModal(${p.id})" class="text-blue-500 hover:text-blue-700 mr-2 md:mr-3 transition p-1 bg-blue-50 rounded"><i class="fa-solid fa-pen"></i></button><button onclick="deleteProduct(${p.id})" class="text-rose-500 hover:text-rose-700 transition p-1 bg-rose-50 rounded"><i class="fa-solid fa-trash"></i></button></td></tr>`;
             });
             document.getElementById('stock-total-value').textContent = formatMoney(totalVal); updateStockAlertBadge();
         }
@@ -898,7 +903,7 @@
             const tb = document.getElementById('customers-table-body'); tb.innerHTML='';
             customers.forEach(c => {
                 const d = c.debt||0; const dCls = d>0?'text-rose-600 bg-rose-50 px-2 py-1 rounded border border-rose-200':'text-slate-400';
-                tb.innerHTML+=`<tr class="border-b border-slate-100 hover:bg-slate-50 transition"><td class="p-3 font-black text-slate-800 uppercase">${c.name}</td><td class="p-3 font-mono text-slate-500 text-[10px]">${c.phone||'-'}<br><span class="text-slate-400 truncate w-32 block">${c.address||''}</span></td><td class="p-3 text-right font-black text-brand-600">${formatMoney(c.totalSpent||0)}</td><td class="p-3 text-right font-black"><span class="${dCls}">${formatMoney(d)}</span></td><td class="p-3 text-center whitespace-nowrap"><button onclick="openCustomerModal(${c.id})" class="bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase hover:bg-brand-100 hover:text-brand-700 transition mr-2 active:scale-95">Gérer</button><button onclick="deleteCustomer(${c.id})" class="bg-rose-50 text-rose-600 px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-rose-100 transition active:scale-95"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+                tb.innerHTML+=`<tr class="border-b border-slate-100 hover:bg-slate-50 transition"><td class="p-2 md:p-3 font-black text-slate-800 uppercase text-[10px] md:text-sm">${c.name}</td><td class="p-2 md:p-3 font-mono text-slate-500 text-[9px] md:text-[10px]">${c.phone||'-'}<br><span class="text-slate-400 truncate w-24 md:w-32 block">${c.address||''}</span></td><td class="p-2 md:p-3 text-right font-black text-brand-600 text-[10px] md:text-sm">${formatMoney(c.totalSpent||0)}</td><td class="p-2 md:p-3 text-right font-black text-[10px] md:text-sm"><span class="${dCls}">${formatMoney(d)}</span></td><td class="p-2 md:p-3 text-center whitespace-nowrap"><button onclick="openCustomerModal(${c.id})" class="bg-slate-100 text-slate-600 px-2 py-1 md:px-3 md:py-1.5 rounded-lg text-[9px] md:text-[10px] font-bold uppercase hover:bg-brand-100 hover:text-brand-700 transition mr-1 md:mr-2 active:scale-95"><i class="fa-solid fa-pen"></i></button><button onclick="deleteCustomer(${c.id})" class="bg-rose-50 text-rose-600 px-2 py-1 md:px-3 md:py-1.5 rounded-lg text-[9px] md:text-[10px] font-bold hover:bg-rose-100 transition active:scale-95"><i class="fa-solid fa-trash"></i></button></td></tr>`;
             });
         }
         function openCustomerModal(id=null) {
@@ -954,7 +959,7 @@
             fExp.forEach(e => {
                 eTot+=e.amount; if(e.type==='Achat Stock') eStk+=e.amount; else if(e.type==='Salaire') eSal+=e.amount; else if(e.type==='Facture') eBil+=e.amount;
                 let tCls = e.type==='Achat Stock'?'text-blue-600':e.type==='Salaire'?'text-action-600':e.type==='Facture'?'text-purple-600':'text-slate-600';
-                tb.innerHTML+=`<tr class="border-b border-slate-100 hover:bg-slate-50 transition"><td class="p-3 text-[10px] text-slate-500 font-mono">${e.date} ${e.time}</td><td class="p-3 font-bold text-[10px] md:text-xs uppercase ${tCls}">${e.type}</td><td class="p-3 text-slate-800 text-xs md:text-sm truncate w-32 md:w-auto">${e.desc}</td><td class="p-3 text-right font-black text-rose-600">${formatMoney(e.amount)}</td><td class="p-3 text-center whitespace-nowrap"><button onclick="openExpenseModal(${e.id})" class="text-blue-500 hover:text-blue-700 mr-2 transition"><i class="fa-solid fa-pen"></i></button><button onclick="deleteExpense(${e.id})" class="text-slate-400 hover:text-rose-600 transition"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+                tb.innerHTML+=`<tr class="border-b border-slate-100 hover:bg-slate-50 transition"><td class="p-2 md:p-3 text-[9px] md:text-[10px] text-slate-500 font-mono">${e.date}<br class="md:hidden">${e.time}</td><td class="p-2 md:p-3 font-bold text-[9px] md:text-xs uppercase ${tCls}">${e.type}</td><td class="p-2 md:p-3 text-slate-800 text-[10px] md:text-sm truncate max-w-[100px] md:w-auto">${e.desc}</td><td class="p-2 md:p-3 text-right font-black text-rose-600 text-[10px] md:text-sm">${formatMoney(e.amount)}</td><td class="p-2 md:p-3 text-center whitespace-nowrap"><button onclick="openExpenseModal(${e.id})" class="text-blue-500 hover:text-blue-700 mr-2 transition p-1 bg-blue-50 rounded"><i class="fa-solid fa-pen"></i></button><button onclick="deleteExpense(${e.id})" class="text-slate-400 hover:text-rose-600 transition p-1 bg-rose-50 rounded"><i class="fa-solid fa-trash"></i></button></td></tr>`;
             });
             document.getElementById('exp-stock').textContent=formatMoney(eStk); document.getElementById('exp-salary').textContent=formatMoney(eSal); document.getElementById('exp-bills').textContent=formatMoney(eBil); document.getElementById('exp-total').textContent=formatMoney(eTot);
         }
